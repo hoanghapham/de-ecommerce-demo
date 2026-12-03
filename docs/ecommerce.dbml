@@ -1,0 +1,43 @@
+Table articles {
+  sku varchar [pk]
+  name varchar [not null]
+  category varchar [not null]
+  list_price_net decimal(10, 2) [not null]
+  purchase_price_net decimal(10, 2) [not null]
+}
+
+Table orders {
+  order_id varchar [pk]
+  order_date date [not null]
+  status varchar [not null]
+  customer_ref varchar [not null]
+  updated_at timestamptz [not null]
+}
+
+Table order_lines {
+  order_id varchar [not null]
+  line_no int [not null]
+  sku varchar [not null]
+  qty int [not null]
+  unit_price_net decimal(10, 2) [not null]
+  unit_cost_net decimal(10, 2) [not null]
+
+  indexes {
+    (order_id, line_no) [pk]
+  }
+}
+
+Table stock_movements {
+  movement_id varchar [pk]
+  sku varchar [not null]
+  moved_at timestamptz [not null]
+  qty_delta int [not null]
+  reason varchar [not null]
+  order_id varchar [null, note: 'Nullable for non-order stock adjustments/restocks']
+}
+
+// Foreign Key References
+Ref: order_lines.order_id > orders.order_id
+Ref: order_lines.sku > articles.sku
+Ref: stock_movements.sku > articles.sku
+Ref: stock_movements.order_id > orders.order_id

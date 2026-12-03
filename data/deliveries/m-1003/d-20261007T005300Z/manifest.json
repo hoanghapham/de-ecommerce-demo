@@ -1,0 +1,29 @@
+{
+  "schema_version": "1",
+  "merchant_id": "m-1003",
+  "batch_id": "m-1003-B004",
+  "sequence": 4,
+  "created_at": "2026-10-07T00:53:00+00:00",
+  "files": [
+    {
+      "name": "orders.csv",
+      "rows": 9,
+      "sha256": "2f4af11b92762dd767ea965bc6fd545e14b3b3357094ee3c9bdc9b64b5905b83"
+    },
+    {
+      "name": "order_lines.csv",
+      "rows": 16,
+      "sha256": "691aee2e836a4a6fd3655d59ad1825fa1ddb6fbe06aefcc3e0df9f3ad75ef4bd"
+    },
+    {
+      "name": "articles.csv",
+      "rows": 12,
+      "sha256": "6bc6646459f858dc2a4aba6c11c3edcdf08d1ce4c32579e46629da952a985dda"
+    },
+    {
+      "name": "stock_movements.csv",
+      "rows": 18,
+      "sha256": "62081721c3d434d6cd2da835876853d620446577432cde7dbab5f2532d065c74"
+    }
+  ]
+}

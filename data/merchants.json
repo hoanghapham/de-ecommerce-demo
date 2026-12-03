@@ -1,0 +1,16 @@
+{
+  "merchants": [
+    {
+      "merchant_id": "m-1001",
+      "name": "Bergfreunde Shop"
+    },
+    {
+      "merchant_id": "m-1002",
+      "name": "Nordwind Outdoor"
+    },
+    {
+      "merchant_id": "m-1003",
+      "name": "Trailhead GmbH"
+    }
+  ]
+}

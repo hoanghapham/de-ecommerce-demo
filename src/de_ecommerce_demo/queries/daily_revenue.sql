@@ -1,0 +1,8 @@
+-- Definitions:
+-- Construct latest_order_status cte: order_id, order_date, customer_ref, latest_status, latest_updated_at
+-- order count
+-- Net Revenue book to a day: sum of orders by order_date, whose latest status are in paid or shipped
+    -- - Revenue of an order is the total quantity of line number x unit price net
+    -- group by order
+-- Net margin: (unit price net - unit cost net) x quantity, group by order
+-- finally aggregate by order date
