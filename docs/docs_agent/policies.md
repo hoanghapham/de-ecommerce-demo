@@ -58,10 +58,4 @@ Agents must stop:
 
 ## Policy Precedence
 
-When instructions conflict, resolve them in this order:
-
-1. System/developer instructions.
-2. Explicit current user instruction or approval.
-3. Repo `AGENTS.md`.
-4. `docs/docs_agent/policies.md`.
-5. `docs/plan.md`.
+See the order in `AGENTS.md`.

@@ -1,7 +1,28 @@
+Enum article_category {
+  Apparel
+  Electronics
+  Footwear
+  Outdoor
+  Safety
+}
+
+Enum order_status {
+  open
+  paid
+  shipped
+  cancelled
+}
+
+Enum stock_movement_reason {
+  sale
+  cancellation
+  goods_receipt
+}
+
 Table articles {
   sku varchar [pk]
   name varchar [not null]
-  category varchar [not null]
+  category article_category [not null]
   list_price_net decimal(10, 2) [not null]
   purchase_price_net decimal(10, 2) [not null]
 }
@@ -9,7 +30,7 @@ Table articles {
 Table orders {
   order_id varchar [pk]
   order_date date [not null]
-  status varchar [not null]
+  status order_status [not null]
   customer_ref varchar [not null]
   updated_at timestamptz [not null]
 }
@@ -32,7 +53,7 @@ Table stock_movements {
   sku varchar [not null]
   moved_at timestamptz [not null]
   qty_delta int [not null]
-  reason varchar [not null]
+  reason stock_movement_reason [not null]
   order_id varchar [null, note: 'Nullable for non-order stock adjustments/restocks']
 }
 
