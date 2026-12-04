@@ -1,3 +1,56 @@
 # Progress
 
 Decisions and progress notes per phase, newest last. Checkboxes live in `plan.md`.
+
+## 2026-12-03: dbt dependencies
+
+Added `dbt-duckdb` (1.11.1, with `dbt-core` 1.12.8) and `dagster-dbt` (0.29.31, matches `dagster` 1.13.31). Definitions load. No dbt project exists yet.
+
+## 2026-12-03: plan review decisions
+
+Replaced the input ledger with a derived `release_id`, moved DuckDB work files to `data/work/`, added orchestration and proof phases, and removed the jaffle-shop placeholder assets (`defs/assets.py`). Per-phase "Done when" criteria in `plan.md` are proposed, awaiting approval.
+
+## 2026-12-04: admission and quality check decisions
+
+Admission outcome is only admit or reject. Among passing deliveries with the same `batch_id` and identical file digests, the earliest `delivery_id` is admitted and the others are rejected as duplicates. Added the `manifest.json` and manifest-against-files check steps, a completeness check to Quality check 1, and the unknown article share check (error above 1%) to Quality check 2. No code changed.
+
+Rejected deliveries raise an alert (error log, repeated at the end of the pipeline command output) so they can be triaged and fixed later; duplicates only warn. `m-1002-B007` and the log of its rejection are to be kept in `ai-journey/triage/m-1002-B007/` as the triage example. Planned, not implemented.
+
+Review follow-up: release manifests list rejected deliveries and missing sequences, and both enter `release_id`. Quality checks are Dagster asset checks. `dbt_utils` is approved. Concurrent releases are prevented with a Dagster pool: on a scratch asset, a pool with limit 1 blocked a second command-line run, while a `dagster/partition` run tag limit did not.
+
+The next release version is the highest existing version folder + 1, so a folder left behind by a crashed run cannot block publishing.
+
+Reconciliation tests compute expected figures from the source tables independently of the views. Hand-checkable expected values are verified in the Transformation verification script. No late-batch value check: in the current data, upload order never conflicts with sequence for any order.
+
+Instruction cleanup: the precedence order is stated only in `AGENTS.md` (user, `AGENTS.md`, policies, plan, skills). Policies apply as written, with a review stop after each phase. Not-null checks cover ID fields only. Each run cleans only its own work folder. The alert block moved to Wrap up, which now has checkboxes, a "Done when" and run instructions in `docs/running.md`. The user writes the README, reflection and `ai-journey/`.
+
+Precedence changed: `docs/plan.md` now ranks above the policies. The review stop after each phase still applies. Not-null checks stay on ID fields only; the user accepted that blanks in other fields are not caught by that check.
+
+## 2026-12-04: Admission implemented
+
+Awaiting review. `uv run python scripts/verify_admission.py` passes all 12 checks over the 32 deliveries (29 admitted, 3 rejected, 1 duplicate).
+
+Decisions:
+- `DeliveryDecision.delivery_id` is the delivery folder name, as in the plan. The merchant folder is a separate `merchant_id` field. Added `sequence` and `duplicate_of`.
+- `delivery_check_files` returns the list of mismatches instead of a boolean, so rejection reasons name the files.
+- A manifest is also unusable when a field has the wrong type or a file name is not a plain name, which keeps a manifest from reading outside its delivery folder.
+- Both `data/staging/<merchant_id>/` and `data/rejected/<merchant_id>/` are rebuilt on every run, so a delivery that is no longer rejected leaves no stale record.
+- Only `OSError` is retried (3 retries, 2 s apart); after that the run fails with merchant, step, check and path as metadata. A rejection never fails the run.
+- The data root is a Dagster resource (`data_root`), so checks and the proof can use a temporary copy. The merchant partitions are read from the repo's `data/merchants.json`.
+- The triage log holds the `merchant=m-1002 step=admission` lines of a `dg launch` run, filtered with `grep`. It is named `run_log.txt` because `.gitignore` ignores `*.log`.
+
+## 2026-12-04: manifest validation with Pydantic
+
+Added `pydantic` as a direct dependency (approved by the user; it was already installed through Dagster). `manifest.json` is validated by the strict `Manifest` model in `utils.py`. Manifest rejection reasons now come from Pydantic and name the field, so a Pydantic upgrade can change their wording and therefore `release_id`.
+
+## 2026-12-04: pre-commit hooks
+
+Added `.pre-commit-config.yaml` and the ruff settings in `pyproject.toml`, following the `airflow-dags` repository without its cassette secret check, pytest or pyrefly settings. `data/`, `ai-journey/triage/` and `.claude/skills/` are excluded so hooks cannot rewrite source deliveries, their copies or vendored skills. `pre-commit` is the locally installed tool, not a project dependency.
+
+## 2026-12-04: admission row counts removed
+
+At the user's request, admission no longer logs or records rows per file. It logs delivery counts only; the plan's "row counts per step" is not covered for this step.
+
+## 2026-12-04: admission check as pytest
+
+Added `pytest` to the dev dependencies (approved by the user). `uv run pytest tests/test_admission.py` replaces `scripts/verify_admission.py` as the encoded "Done when" criteria. It runs against a temporary copy of the deliveries, so the check that deliveries stay unmodified covers that copy.

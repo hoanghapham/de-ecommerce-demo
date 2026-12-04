@@ -63,7 +63,7 @@ The agent must abide to autonomy policies described here: `docs/docs_agent/polic
 - Use the clean code skills bundle to ensure code and comments are human-readable
 - Even when there are duplicate codes, except for the ones that are defined in `utils.py`, DO NOT refactor or create abstractions in the first attempt. Classes and functions should be self-explanatory without requiring the user to jump to another place for context.
 
-Overall pipeline: 
+Overall pipeline:
 
 
 ## Tech stack
@@ -91,17 +91,39 @@ Implement the phases in order, except for phase 5 (checks)
 
 ### 0. Preparation
 - [ ] Maintain a `merchant_input_ledger` for each tenant. At the beginning of each run, check the deliveries and calculate the input hash, compare the calculated hash with saved ones. Only continue with the next steps when the new hash is different. In this case, this warrant a new release version.
-- 
+-
 
 ### 1. Admission
 
 Check deliveries if they can be admitted
 
-- [ ] Implement the helper functions in `src/de_ecommerce_demo/utils.py`. Modify the function docs and comments as necessary
+- [x] Implement the helper functions in `src/de_ecommerce_demo/utils.py`. Modify the function docs and comments as necessary
+- [x] The admission outcome is only `True` (admit) or `False` (reject). Run these checks per delivery and collect every failure reason in the decision, without raising on the first one:
+    1. `manifest.json` check: it exists, parses as JSON, and has `merchant_id`, `batch_id`, `sequence` and `files` (each with `name`, `rows` and `sha256`). If it fails, reject and skip the checks below
+    2. Merchant: the manifest's `merchant_id` matches the delivery's merchant folder
+    3. Manifest against files: the manifest lists `orders.csv`, `order_lines.csv`, `articles.csv` and `stock_movements.csv`; every listed file exists; no unlisted file is present (ignore `manifest.json` and hidden files)
+    4. Each listed file that exists: it parses as CSV, its row count matches `rows`, and its digest matches `sha256`
+- [x] Duplicates, per merchant, after the checks above: among passing deliveries with the same `batch_id` and identical file digests, the earliest `delivery_id` is admitted. The others are rejected with a duplicate reason
 - Dagster:
-    - [ ] Write code wrapping the checks. Output the delivery_ids that pass the checks. Log the rejected deliveries with reasons
-    - [ ] Write accepted deliveries to `data/staging` using the same child path
-    - [ ] Write the rejected delivery to `data/rejected`, add a new json file dumping the DeliveryDecision object's data
+    - [x] Write code wrapping the checks. For each merchant, output the delivery_ids that pass the checks. Log the rejected deliveries with reasons
+    - [x] Write accepted deliveries to `data/staging` using the same child path. Rebuild the merchant's staging folder on every run, and pass the accepted list to the load step so a stale copy is never read
+    - [x] Write the rejected delivery to `data/rejected`, add a new json file dumping the DeliveryDecision object's data. Place it by the folder's merchant, never the manifest's claim, and overwrite on rerun
+    - [x] Raise an alert for every rejected delivery except duplicates: log it with `context.log.error`, naming the merchant, delivery, `batch_id`, every failure reason and the path of its record in `data/rejected`. A rejection does not fail the run or block the release. Duplicates are logged as warnings. Sending alerts to Slack or another external service is not implemented
+- [x] Per merchant, log a warning for sequence gaps: numbers missing between 1 and the highest admitted `sequence`. Expected on the current data: sequence 7 of `m-1002`
+- [x] Keep `m-1002/d-20261007T234200Z` as the triage example for the agentic bonus: copy the delivery files, its decision JSON and the log lines of the run that rejected it into `ai-journey/triage/m-1002-B007/`. Copy from a real run, do not write the log by hand. Later runs must not overwrite this folder, and `data/deliveries/` stays unchanged
+
+Done when: Implementation for Admission is done when running it over the 32 deliveries gives these results: 29 admitted and 3 rejected, one of them as a duplicate. These criteria should be encoded in a script to be run after you implement the code. The two non-duplicate rejections each raise an alert, and the triage example folder exists.
+
+| Case | Delivery | Expected outcome |
+| --- | --- | --- |
+| `orders.csv` digest mismatch | `m-1002/d-20261007T234200Z` | Rejected |
+| Manifest claims `m-1003` (`batch_id` `m-1002-B011`) inside the `m-1002` folder | `m-1002/d-20261010T024200Z` | Rejected |
+| Re-delivery of `m-1001-B005`: CSVs identical, `manifest.json` differs in `created_at` | `m-1001/d-20261006T013100Z` | Rejected as a duplicate, no effect downstream |
+| Late batch: sequence 4 uploaded after sequence 5 | `m-1003/d-20261007T005300Z` | Accepted, ordered by `sequence` |
+| Unknown article `SKU-9999`: one line of order `m-1003-O00064`, no stock movement for that SKU | `m-1003/d-20261008T234200Z` | Delivery accepted, line ingested, referential check warns (see Decisions) |
+| Line price 113.05 differs from article snapshot 101.75 (`m-1002-O00061`) | `m-1002/d-20261006T235300Z` | Accepted, valid data |
+| Negative summed stock on 7 merchant/SKU pairs (no opening balance) | all merchants | Accepted, must not fail a check |
+| Same SKUs used by all three merchants | all | Every key and join stays within one merchant |
 
 
 ### 2. Transformation
@@ -129,7 +151,7 @@ Write dagster code to:
 
 ## Quality check
 
-In phase 1 and 2, assuming the accepted files are loaded into duckdb, model those tables as sources and add these tests. 
+In phase 1 and 2, assuming the accepted files are loaded into duckdb, model those tables as sources and add these tests.
 
 
 - Duplicate rows
