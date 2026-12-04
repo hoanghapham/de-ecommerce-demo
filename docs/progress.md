@@ -54,3 +54,24 @@ At the user's request, admission no longer logs or records rows per file. It log
 ## 2026-12-04: admission check as pytest
 
 Added `pytest` to the dev dependencies (approved by the user). `uv run pytest tests/test_admission.py` replaces `scripts/verify_admission.py` as the encoded "Done when" criteria. It runs against a temporary copy of the deliveries, so the check that deliveries stay unmodified covers that copy.
+
+## 2026-12-04: quality check on accepted inputs implemented
+
+Awaiting review. `uv run pytest` passes. On the delivered data all three merchants have no errors and one warning, `order_lines_known_sku` for `SKU-9999` in `m-1003`.
+
+The branch `feat/pipeline` lacked commit `c057108`. At the user's choice, `docs/plan.md`, `AGENTS.md`, `docs/docs_agent/policies.md`, `docs/ecommerce.dbml` and the two dbt skills were restored from `main`; the Admission boxes were re-ticked. `data/work/`, `data/exceptions/`, `*.duckdb` and the dbt output folders were added to `.gitignore`.
+
+Decisions:
+- The dbt project is in `dbt/`; `dbt_utils` 1.4.2 is pinned by `package-lock.yml`.
+- The tests are Dagster asset checks built from the dbt manifest in a `multi_asset_check` that runs `dbt test` through `DbtCliResource`. `@dbt_assets` yields no source test checks while the project has no model. Revisit with the view models.
+- `error` tests are blocking checks. Partitioned check specs are a preview feature of Dagster 1.13.31.
+- The load keeps every column as text, so type errors are reported by tests. Integers and decimals must also match a pattern, because a cast would round them. Columns not in the schema are ignored.
+- `only_values` replaces `accepted_values`, and `store_failures` is on, so that failures report whole rows. Up to 20 offending rows are logged and stored as check metadata.
+- The unknown-article share for stock movements is two tests: a warning on any unknown SKU and an error above 1%.
+- The manifest is parsed at definition time only when the dbt project changed.
+- Load and its checks must run in the same run, because the database is in that run's work folder.
+- Work folders are not yet removed after a successful run; the release step has to do that.
+
+## 2026-12-04: referential checks as schema tests
+
+At the user's choice, the four referential checks scoped to one delivery are declared in `sources.yml` with the custom generic test `exists_in_same_delivery`, replacing their singular SQL files. The built-in `relationships` test compares one column, which would need a combined key and would report only that string. `stock_movements_unknown_sku_share` stays a singular test.

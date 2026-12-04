@@ -1,0 +1,19 @@
+name: de_ecommerce_demo
+version: "1.0.0"
+profile: de_ecommerce_demo
+
+model-paths: [models]
+test-paths: [tests]
+
+vars:
+  # Dagster passes the merchant's schema and database per run; the defaults only let dbt parse
+  merchant_schema: staging_unset
+  duckdb_path: target/unset.duckdb
+  unknown_sku_error_share: 0.01
+
+data_tests:
+  # keeps failing rows, and makes not_null return whole rows instead of only the null column
+  +store_failures: true
+
+flags:
+  send_anonymous_usage_stats: false

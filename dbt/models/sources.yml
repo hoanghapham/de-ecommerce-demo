@@ -1,0 +1,199 @@
+version: 2
+
+# One schema per merchant, filled by the load asset. All columns are loaded as text,
+# so that type errors are reported by these tests instead of failing the load.
+sources:
+  - name: staging
+    schema: "{{ var('merchant_schema') }}"
+    tables:
+      - name: orders
+        description: Orders of the admitted deliveries, resent versions included
+        data_tests:
+          - dbt_utils.unique_combination_of_columns:
+              name: orders_unique_in_delivery
+              arguments:
+                combination_of_columns: [delivery_id, order_id]
+        columns:
+          - name: merchant_id
+            data_tests:
+              - not_null:
+                  name: orders_merchant_id_not_null
+          - name: delivery_id
+            data_tests:
+              - not_null:
+                  name: orders_delivery_id_not_null
+          - name: order_id
+            data_tests:
+              - not_null:
+                  name: orders_order_id_not_null
+          - name: order_date
+            data_tests:
+              - parses_as:
+                  name: orders_order_date_parses
+                  arguments:
+                    data_type: date
+          - name: status
+            data_tests:
+              - only_values:
+                  name: orders_status_accepted
+                  arguments:
+                    values: [open, paid, shipped, cancelled]
+          - name: updated_at
+            data_tests:
+              - parses_as:
+                  name: orders_updated_at_parses
+                  arguments:
+                    data_type: timestamptz
+      - name: order_lines
+        description: Order lines as sent in each delivery
+        data_tests:
+          - dbt_utils.unique_combination_of_columns:
+              name: order_lines_unique_in_delivery
+              arguments:
+                combination_of_columns: [delivery_id, order_id, line_no]
+        columns:
+          - name: merchant_id
+            data_tests:
+              - not_null:
+                  name: order_lines_merchant_id_not_null
+          - name: delivery_id
+            data_tests:
+              - not_null:
+                  name: order_lines_delivery_id_not_null
+          - name: order_id
+            data_tests:
+              - exists_in_same_delivery:
+                  name: order_lines_have_order
+                  arguments:
+                    to: source('staging', 'orders')
+              - not_null:
+                  name: order_lines_order_id_not_null
+          - name: line_no
+            data_tests:
+              - not_null:
+                  name: order_lines_line_no_not_null
+              - parses_as:
+                  name: order_lines_line_no_parses
+                  arguments:
+                    data_type: integer
+          - name: sku
+            data_tests:
+              # warning only: the 1% error threshold applies to the resolved lines, in the view checks
+              - exists_in_same_delivery:
+                  name: order_lines_known_sku
+                  arguments:
+                    to: source('staging', 'articles')
+                  config:
+                    severity: warn
+              - not_null:
+                  name: order_lines_sku_not_null
+          - name: qty
+            data_tests:
+              - parses_as:
+                  name: order_lines_qty_parses
+                  arguments:
+                    data_type: integer
+          - name: unit_price_net
+            data_tests:
+              - parses_as:
+                  name: order_lines_unit_price_net_parses
+                  arguments:
+                    data_type: "decimal(10, 2)"
+          - name: unit_cost_net
+            data_tests:
+              - parses_as:
+                  name: order_lines_unit_cost_net_parses
+                  arguments:
+                    data_type: "decimal(10, 2)"
+      - name: articles
+        description: Article snapshot of each delivery
+        data_tests:
+          - dbt_utils.unique_combination_of_columns:
+              name: articles_unique_in_delivery
+              arguments:
+                combination_of_columns: [delivery_id, sku]
+        columns:
+          - name: merchant_id
+            data_tests:
+              - not_null:
+                  name: articles_merchant_id_not_null
+          - name: delivery_id
+            data_tests:
+              - not_null:
+                  name: articles_delivery_id_not_null
+          - name: sku
+            data_tests:
+              - not_null:
+                  name: articles_sku_not_null
+          - name: list_price_net
+            data_tests:
+              - parses_as:
+                  name: articles_list_price_net_parses
+                  arguments:
+                    data_type: "decimal(10, 2)"
+          - name: purchase_price_net
+            data_tests:
+              - parses_as:
+                  name: articles_purchase_price_net_parses
+                  arguments:
+                    data_type: "decimal(10, 2)"
+      - name: stock_movements
+        description: Append-only stock movements
+        data_tests:
+          - dbt_utils.unique_combination_of_columns:
+              name: stock_movements_unique_in_delivery
+              arguments:
+                combination_of_columns: [delivery_id, movement_id]
+        columns:
+          - name: merchant_id
+            data_tests:
+              - not_null:
+                  name: stock_movements_merchant_id_not_null
+          - name: delivery_id
+            data_tests:
+              - not_null:
+                  name: stock_movements_delivery_id_not_null
+          - name: movement_id
+            data_tests:
+              - not_null:
+                  name: stock_movements_movement_id_not_null
+              - unique:
+                  name: stock_movements_movement_id_unique_across_deliveries
+          - name: sku
+            data_tests:
+              - exists_in_same_delivery:
+                  name: stock_movements_known_sku
+                  arguments:
+                    to: source('staging', 'articles')
+                  config:
+                    severity: warn
+              - not_null:
+                  name: stock_movements_sku_not_null
+          - name: moved_at
+            data_tests:
+              - parses_as:
+                  name: stock_movements_moved_at_parses
+                  arguments:
+                    data_type: timestamptz
+          - name: qty_delta
+            data_tests:
+              - parses_as:
+                  name: stock_movements_qty_delta_parses
+                  arguments:
+                    data_type: integer
+          - name: reason
+            data_tests:
+              - only_values:
+                  name: stock_movements_reason_accepted
+                  arguments:
+                    values: [sale, cancellation, goods_receipt]
+          - name: order_id
+            data_tests:
+              - exists_in_same_delivery:
+                  name: stock_movements_have_order
+                  arguments:
+                    to: source('staging', 'orders')
+      - name: expected_row_counts
+        description: Rows each admitted delivery must have per file, from its manifest
+      - name: loaded_columns
+        description: Columns found in the header of each loaded file
