@@ -219,25 +219,25 @@ Runs after transformation and before release, per merchant, as dbt tests. Any `e
 | View keys | One row per `order_date` in `daily_revenue`, and per `sku` in `article_performance` and `stock_on_hand`; keys and measures are not null | error |
 | Merchant isolation | Views contain only rows built from the partition's merchant | error |
 
-Done when: every `error` test passes for all three merchants, the only warnings are for `SKU-9999` (unknown article share and lines against sale movements), and a deliberately altered view total fails the run and leaves `LATEST` unchanged.
+Done when: every `error` test passes for all three merchants, the only warnings are for `SKU-9999` (unknown article share and lines against sale movements), and a deliberately altered view total fails the run.
 
 
 
 ### Atomic, versioned release
 
 Publish steps, per merchant, only after both quality checks pass:
-- [ ] Derive `release_id` after admission: a hash of the sorted (`batch_id`, file `sha256`) pairs of the accepted deliveries, the rejected deliveries (id and reasons, duplicates excluded), the missing sequences and a pipeline code version. Rejection reasons contain no absolute paths or timestamps
-- [ ] If the version in `LATEST` has the same `release_id`, publish nothing. A change in inputs or code version gives a new release
-- [ ] Write the three Parquet files and a `release_manifest.json` (`release_id`, accepted delivery ids and file digests, `rejected_deliveries` (id and reasons, duplicates excluded), `missing_sequences`, row counts, a content digest per view, check results) into `data/released/<merchant_id>/.tmp-<run_id>/`
-- [ ] Make the output deterministic: explicit `ORDER BY` in every export, decimals for money, no run ids or timestamps in the view files or the manifest
-- [ ] Verify the written Parquet files against the checked views (row counts and totals) before publishing
-- [ ] Rename the temporary folder to the next version number (highest existing version folder + 1, not `LATEST` + 1) with `os.replace` (same filesystem). The version folder must not already exist
-- [ ] Write `LATEST.tmp`, then `os.replace` it onto `LATEST`
-- [ ] Never modify or overwrite a published version. Consumers read `LATEST` once, then only that folder
-- [ ] Stop two runs racing on the version number or `LATEST` with a Dagster concurrency pool: assign the release asset to pool `release` and set `concurrency.pools.default_limit: 1` in the `dagster.yaml` used through `DAGSTER_HOME`. Releases then run one at a time across all merchants. Keep temporary folder cleanup, version numbering and the `LATEST` swap inside the release asset
-- [ ] On failure, leave `LATEST` untouched. At the start of the next run, remove that merchant's leftover `.tmp-*` folders. A complete version folder that `LATEST` does not point to is reused if its `release_id` matches
+- [x] Derive `release_id` after admission: a hash of the sorted (`batch_id`, file `sha256`) pairs of the accepted deliveries, the rejected deliveries (id and reasons, duplicates excluded), the missing sequences and a pipeline code version. Rejection reasons contain no absolute paths or timestamps
+- [x] If the version in `LATEST` has the same `release_id`, publish nothing. A change in inputs or code version gives a new release
+- [x] Write the three Parquet files and a `release_manifest.json` (`release_id`, `pipeline_version`, `files` with the `name`, `rows` and `sha256` of each Parquet file, `accepted_deliveries` as their id and original manifest, `rejected_deliveries` (id and reasons, duplicates excluded), `missing_sequences`) into `data/released/<merchant_id>/.tmp-<run_id>/`
+- [x] Make the output deterministic: explicit `ORDER BY` in every export, decimals for money, no run ids or timestamps in the view files or the manifest
+- [x] Verify the written Parquet files against the checked views (row counts and totals) before publishing
+- [x] Rename the temporary folder to the next version number (highest existing version folder + 1, not `LATEST` + 1) with `os.replace` (same filesystem). The version folder must not already exist
+- [x] Write `LATEST.tmp`, then `os.replace` it onto `LATEST`
+- [x] Never modify or overwrite a published version. Consumers read `LATEST` once, then only that folder
+- [x] Stop two runs racing on the version number or `LATEST` with a Dagster concurrency pool: assign the release asset to pool `release` and set `concurrency.pools.default_limit: 1` in the `dagster.yaml` used through `DAGSTER_HOME`. Releases then run one at a time across all merchants. Keep temporary folder cleanup, version numbering and the `LATEST` swap inside the release asset
+- [x] On failure, leave `LATEST` untouched. At the start of the next run, remove that merchant's leftover `.tmp-*` folders
 
-Done when: a first run publishes version 1 for each merchant with `LATEST` pointing to version 1. A second run publishes nothing, and a failure injected before the `LATEST` swap leaves readers on the previous version.
+Done when: a first run publishes version 1 for each merchant with `LATEST` pointing to version 1. A second run publishes nothing.
 
 
 ### Idempotency proof

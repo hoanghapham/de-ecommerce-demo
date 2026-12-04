@@ -40,31 +40,17 @@ class Outcome:
 
     @property
     def admitted(self) -> set[tuple[str, str]]:
-        return {
-            (merchant, delivery)
-            for merchant, run in self.runs.items()
-            for delivery in run.admitted_ids
-        }
+        return {(merchant, delivery) for merchant, run in self.runs.items() for delivery in run.admitted_ids}
 
     def folders(self, area: str) -> set[tuple[str, str]]:
-        return {
-            (path.parent.name, path.name)
-            for path in (self.data_root / area).glob("*/*")
-            if path.is_dir()
-        }
+        return {(path.parent.name, path.name) for path in (self.data_root / area).glob("*/*") if path.is_dir()}
 
     def decision(self, delivery: tuple[str, str]) -> dict:
-        return json.loads(
-            (self.data_root / "rejected" / Path(*delivery) / DECISION_FILE).read_text()
-        )
+        return json.loads((self.data_root / "rejected" / Path(*delivery) / DECISION_FILE).read_text())
 
 
 def digest_files(folder: Path) -> dict[str, str]:
-    return {
-        str(path.relative_to(folder)): file_digest(path)
-        for path in sorted(folder.rglob("*"))
-        if path.is_file()
-    }
+    return {str(path.relative_to(folder)): file_digest(path) for path in sorted(folder.rglob("*")) if path.is_file()}
 
 
 def run_admission(data_root: Path, merchant_id: str) -> MerchantRun:
@@ -78,7 +64,7 @@ def run_admission(data_root: Path, merchant_id: str) -> MerchantRun:
         messages = [entry.user_message for entry in instance.all_logs(result.run_id)]
     metadata = result.asset_materializations_for_node("admission")[0].metadata
     return MerchantRun(
-        admitted_ids=result.output_for_node("admission"),
+        admitted_ids=result.output_for_node("admission").delivery_ids,
         missing_sequences=metadata["missing_sequences"].value,
         alerts=[message for message in messages if message.startswith("[ALERT] ")],
     )
@@ -90,10 +76,7 @@ def outcome(tmp_path_factory: pytest.TempPathFactory) -> Outcome:
     data_root = tmp_path_factory.mktemp("admission") / "data"
     shutil.copytree(DATA_ROOT / "deliveries", data_root / "deliveries")
     digests_before = digest_files(data_root / "deliveries")
-    runs = {
-        merchant: run_admission(data_root, merchant)
-        for merchant in merchants_partitions.get_partition_keys()
-    }
+    runs = {merchant: run_admission(data_root, merchant) for merchant in merchants_partitions.get_partition_keys()}
     return Outcome(data_root, runs, digests_before)
 
 
@@ -106,11 +89,7 @@ def test_rejects_the_three_expected_deliveries(outcome):
 
 
 def test_only_the_redelivery_is_a_duplicate(outcome):
-    duplicates = {
-        delivery
-        for delivery in outcome.folders("rejected")
-        if outcome.decision(delivery)["duplicate_of"]
-    }
+    duplicates = {delivery for delivery in outcome.folders("rejected") if outcome.decision(delivery)["duplicate_of"]}
     assert duplicates == {DUPLICATE}
 
 

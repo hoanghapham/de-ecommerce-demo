@@ -7,7 +7,7 @@ from pathlib import Path
 import dagster as dg
 import duckdb
 
-from de_ecommerce_demo.defs.admission import admission
+from de_ecommerce_demo.defs.admission import AdmissionResult, admission
 from de_ecommerce_demo.defs.resources import DataRoot
 from de_ecommerce_demo.project import DUCKDB_FILE, merchant_work_dir, merchants_partitions, staging_schema
 from de_ecommerce_demo.utils import read_manifest
@@ -109,12 +109,12 @@ def load_merchant(context: dg.AssetExecutionContext, data_root: Path, delivery_i
     partitions_def=merchants_partitions,
     group_name="load",
     kinds={"duckdb"},
-    ins={"delivery_ids": dg.AssetIn(admission.key)},
+    ins={"admitted": dg.AssetIn(admission.key)},
 )
-def load(context: dg.AssetExecutionContext, data_root: DataRoot, delivery_ids: list[str]) -> dg.MaterializeResult:
+def load(context: dg.AssetExecutionContext, data_root: DataRoot, admitted: AdmissionResult) -> dg.MaterializeResult:
     """Accepted rows of the merchant in the DuckDB database of this run"""
     try:
-        return load_merchant(context, Path(data_root.path), delivery_ids)
+        return load_merchant(context, Path(data_root.path), admitted.delivery_ids)
     except (OSError, duckdb.IOException) as error:
         failure = f"merchant={context.partition_key} step=load failed: {error}"
         context.log.error(failure)

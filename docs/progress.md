@@ -105,3 +105,26 @@ Decisions:
 - The altered-view tests run against a temporary copy of the dbt project.
 - The tests of the views and of their checks are in one file, `tests/test_views.py`, and share one run over the delivered data.
 - To meet the run time requirement, the all-merchants command of the wrap-up will run the merchants one after another in one process (agreed with the user).
+
+## 2026-12-04: atomic, versioned release implemented
+
+Awaiting review. With `DAGSTER_HOME=$PWD/dagster_home`, a real run published `v1` for each merchant, and a second run of `m-1003` published nothing. This also covers the open point of the views quality check: an altered view total leaves `LATEST` and the released files unchanged.
+
+Decisions:
+- Version folders are `v<number>`, and `LATEST` holds that name.
+- `admission` passes an `AdmissionResult` (accepted deliveries with their manifests, rejections without duplicates, missing sequences) to `load` and `release`.
+- `release_id` hashes what the plan lists. Delivery ids of accepted deliveries are not part of it.
+- The pipeline code version is `PIPELINE_VERSION` in `release.py`, raised by hand. A better way to bump it is left for later.
+- At the user's request a version folder that was never published is not reused. If the `LATEST` swap fails, the release removes the folder it just renamed. A process killed between the two steps still leaves that folder, and the next run writes a new version. Inputs that return to an earlier state also get a new version, so `LATEST` never moves back.
+- At the user's request the release manifest lists the Parquet files like a delivery manifest (`name`, `rows`, `sha256` of the file), records accepted deliveries as their original manifests, and holds no check results.
+- The written files are compared with the views by row count and column totals.
+- A successful run removes its work folder.
+- The pool limit is in `dagster_home/dagster.yaml`. It only applies to runs that use that `DAGSTER_HOME`.
+
+Known limitation: a run that is killed while it holds the `release` pool leaves the slot claimed, and later releases wait for it. Verified with a probe; `instance.event_log_storage.free_concurrency_slots_for_run(run_id)` frees it.
+
+## 2026-12-04: release tests reduced
+
+At the user's request, `tests/test_release.py` keeps only likely scenarios: the first release, a second run, changed inputs, recorded rejections and gaps, and identical files from identical inputs. Removed: failure before the `LATEST` swap, failure while writing, altered view total, new pipeline version, decimal money and the format of accepted deliveries.
+
+With them, the user removed two "Done when" points from the plan: that a failure before the swap leaves readers on the previous version, and that an altered view total leaves `LATEST` unchanged. The idempotency proof still has to fail a merchant in the middle of its release.

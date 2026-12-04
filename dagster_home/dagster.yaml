@@ -1,0 +1,5 @@
+# Instance configuration. Use it with: export DAGSTER_HOME=$PWD/dagster_home
+concurrency:
+  pools:
+    # releases run one at a time, across all merchants
+    default_limit: 1

@@ -12,6 +12,7 @@ Demo multi-tenant e-commerce pipeline in Dagster: nightly deliveries -> admissio
 
 - `src/de_ecommerce_demo/defs/`: Dagster definitions
 - `src/de_ecommerce_demo/utils.py`: admission helpers
+- `dagster_home/dagster.yaml`: Dagster instance config with the release pool limit
 - `dbt/`: dbt project with the view models and quality checks
 - `data/merchants.json`: the merchants
 - `data/deliveries/`: source input, READ-ONLY, its defects are intentional
@@ -26,6 +27,7 @@ Demo multi-tenant e-commerce pipeline in Dagster: nightly deliveries -> admissio
 - Check definitions load: `uv run dg check defs`
 - Run UI: `uv run dg dev`
 - Run phase checks: `uv run pytest`
+- Keep run history and release one at a time: `export DAGSTER_HOME=$PWD/dagster_home`
 
 ## Rules
 

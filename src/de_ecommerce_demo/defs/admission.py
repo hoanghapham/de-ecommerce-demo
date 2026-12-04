@@ -2,7 +2,7 @@
 
 import json
 import shutil
-from dataclasses import asdict
+from dataclasses import asdict, dataclass
 from pathlib import Path
 
 import dagster as dg
@@ -10,10 +10,12 @@ import dagster as dg
 from de_ecommerce_demo.defs.resources import DataRoot
 from de_ecommerce_demo.project import merchants_partitions
 from de_ecommerce_demo.utils import (
+    MANIFEST_NAME,
     DeliveryDecision,
     Manifest,
     decide_delivery_admission,
     find_missing_sequences,
+    read_json,
     read_manifest,
 )
 
@@ -22,15 +24,24 @@ MAX_RETRIES = 3
 SECONDS_BETWEEN_RETRIES = 2
 
 
+@dataclass(frozen=True)
+class AdmissionResult:
+    """What admission passes on: the accepted set that is loaded, and what a release records about it"""
+
+    accepted: list[dict]  # delivery_id and the delivery's manifest, ordered by sequence
+    rejected: list[dict]  # delivery_id and reasons, duplicates excluded, ordered by delivery_id
+    missing_sequences: list[int]
+
+    @property
+    def delivery_ids(self) -> list[str]:
+        """Ids of the admitted deliveries, ordered by sequence"""
+        return [delivery["delivery_id"] for delivery in self.accepted]
+
+
 def generate_merchant_delivery_decicions(merchant_dir: Path) -> list[DeliveryDecision]:
     """Walk through the list of deliveries of a merchant, and generate the admission decision for each"""
-
     # Sort deliveries by arrival time
-    delivery_dirs = sorted(
-        path
-        for path in merchant_dir.iterdir()
-        if path.is_dir() and not path.name.startswith(".")
-    )
+    delivery_dirs = sorted(path for path in merchant_dir.iterdir() if path.is_dir() and not path.name.startswith("."))
 
     # Build admitted list gradually to compare later deliveries with already-arrived deliveries in the duplicate check
     admitted: dict[str, Manifest] = {}
@@ -44,9 +55,7 @@ def generate_merchant_delivery_decicions(merchant_dir: Path) -> list[DeliveryDec
     return decisions
 
 
-def rebuild_staging(
-    merchant_dir: Path, staging_dir: Path, admitted: list[DeliveryDecision]
-) -> None:
+def rebuild_staging(merchant_dir: Path, staging_dir: Path, admitted: list[DeliveryDecision]) -> None:
     """Copy the admitted deliveries to a staging dir, without hidden files
 
     Parameters
@@ -68,9 +77,7 @@ def rebuild_staging(
         )
 
 
-def rebuild_rejected(
-    merchant_dir: Path, rejected_dir: Path, rejected: list[DeliveryDecision]
-) -> None:
+def rebuild_rejected(merchant_dir: Path, rejected_dir: Path, rejected: list[DeliveryDecision]) -> None:
     """Copy the rejected deliveries to a rejected dir
 
     Parameters
@@ -105,19 +112,13 @@ def log_decision(
     if decision.accepted:
         context.log.info(f"{subject} admitted")
     elif decision.duplicate_of:
-        context.log.warning(
-            f"{subject} rejected. Reasons: {reasons}. Record: {decision_record_path}"
-        )
+        context.log.warning(f"{subject} rejected. Reasons: {reasons}. Record: {decision_record_path}")
     else:
         # TODO: Can add Slack alert here
-        context.log.error(
-            f"[ALERT] {subject} rejected: {reasons}. Record: {decision_record_path}"
-        )
+        context.log.error(f"[ALERT] {subject} rejected: {reasons}. Record: {decision_record_path}")
 
 
-def admit_merchant(
-    context: dg.AssetExecutionContext, data_root: Path
-) -> dg.MaterializeResult:
+def admit_merchant(context: dg.AssetExecutionContext, data_root: Path) -> dg.MaterializeResult:
     """Main logic for the "admission" asset"""
     merchant_id = context.partition_key
     merchant_dir = data_root / "deliveries" / merchant_id
@@ -126,9 +127,7 @@ def admit_merchant(
 
     # Generate decisions and filter
     decisions = generate_merchant_delivery_decicions(merchant_dir)
-    admitted = sorted(
-        (d for d in decisions if d.accepted), key=lambda d: (d.sequence, d.delivery_id)
-    )
+    admitted = sorted((d for d in decisions if d.accepted), key=lambda d: (d.sequence, d.delivery_id))
     rejected = [d for d in decisions if not d.accepted]
     duplicates = [d for d in rejected if d.duplicate_of]
 
@@ -144,8 +143,7 @@ def admit_merchant(
     missing_sequences = find_missing_sequences(decisions)
     if missing_sequences:
         context.log.warning(
-            f"merchant={merchant_id} step=admission check=sequence_gaps "
-            f"missing sequences: {missing_sequences}"
+            f"merchant={merchant_id} step=admission check=sequence_gaps missing sequences: {missing_sequences}"
         )
 
     context.log.info(
@@ -153,27 +151,29 @@ def admit_merchant(
         f"admitted={len(admitted)} rejected={len(rejected)} duplicates={len(duplicates)}"
     )
 
-    admitted_ids = [d.delivery_id for d in admitted]
+    result = AdmissionResult(
+        accepted=[
+            {"delivery_id": d.delivery_id, **read_json(staging_dir / d.delivery_id / MANIFEST_NAME)} for d in admitted
+        ],
+        rejected=[{"delivery_id": d.delivery_id, "reasons": d.reasons} for d in rejected if not d.duplicate_of],
+        missing_sequences=missing_sequences,
+    )
     return dg.MaterializeResult(
-        value=admitted_ids,
+        value=result,
         metadata={
             "admitted": len(admitted),
             "rejected": len(rejected),
             "duplicates": len(duplicates),
-            "admitted_delivery_ids": dg.MetadataValue.json(admitted_ids),
-            "rejections": dg.MetadataValue.json(
-                {d.delivery_id: d.reasons for d in rejected}
-            ),
+            "admitted_delivery_ids": dg.MetadataValue.json(result.delivery_ids),
+            "rejections": dg.MetadataValue.json({d.delivery_id: d.reasons for d in rejected}),
             "missing_sequences": dg.MetadataValue.json(missing_sequences),
         },
     )
 
 
 @dg.asset(partitions_def=merchants_partitions, group_name="admission", kinds={"python"})
-def admission(
-    context: dg.AssetExecutionContext, data_root: DataRoot
-) -> dg.MaterializeResult[list[str]]:
-    """Ids of the merchant's admitted deliveries, ordered by sequence.
+def admission(context: dg.AssetExecutionContext, data_root: DataRoot) -> dg.MaterializeResult[AdmissionResult]:
+    """The merchant's admitted deliveries, ordered by sequence, and the rejections.
 
     Admitted deliveries are copied to staging, rejected ones to rejected with their reasons.
     """
@@ -183,9 +183,7 @@ def admission(
         failure = f"merchant={context.partition_key} step=admission failed: {error}"
         context.log.error(failure)
         if context.retry_number < MAX_RETRIES:
-            raise dg.RetryRequested(
-                max_retries=MAX_RETRIES, seconds_to_wait=SECONDS_BETWEEN_RETRIES
-            ) from error
+            raise dg.RetryRequested(max_retries=MAX_RETRIES, seconds_to_wait=SECONDS_BETWEEN_RETRIES) from error
         raise dg.Failure(
             description=failure,
             metadata={

@@ -7,6 +7,8 @@ data/rejected/*
 data/staging/*
 data/work/
 data/exceptions/
+dagster_home/*
+!dagster_home/dagster.yaml
 *.duckdb
 dbt/target/
 dbt/dbt_packages/
