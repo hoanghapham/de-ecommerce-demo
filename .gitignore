@@ -5,6 +5,12 @@ temp/*
 data/released/*
 data/rejected/*
 data/staging/*
+data/work/
+data/exceptions/
+*.duckdb
+dbt/target/
+dbt/dbt_packages/
+dbt/logs/
 .duckdb
 .DS_Store
 

@@ -75,3 +75,16 @@ Decisions:
 ## 2026-12-04: referential checks as schema tests
 
 At the user's choice, the four referential checks scoped to one delivery are declared in `sources.yml` with the custom generic test `exists_in_same_delivery`, replacing their singular SQL files. The built-in `relationships` test compares one column, which would need a combined key and would report only that string. `stock_movements_unknown_sku_share` stays a singular test.
+
+## 2026-12-04: transformation implemented
+
+Reviewed and accepted by the user, including the decisions below. `uv run pytest` passes (34 tests) and every expected value of the plan matches on the full data.
+
+Decisions:
+- At the user's request, the models were moved from `src/de_ecommerce_demo/queries/` to `dbt/models/`. They are tables in the `main` schema of the run's DuckDB database.
+- The `views` step is one `@dbt_assets` op with one asset per model. All dbt sources map to the `load` asset, so a failed input check blocks it.
+- At the user's request, order resolution, the unknown-article flag and the line revenue and margin are in a fourth model, `resolved_order_lines`. `daily_revenue`, `article_performance` and the exceptions file read from it.
+- If two versions of an order have the same `updated_at` and `sequence`, the later `delivery_id` wins.
+- `stock_on_hand` does not deduplicate movements; the input checks guarantee unique `movement_id`s.
+- The exceptions file is always written, with only a header when there are no unknown lines.
+- Parsing the dbt project moved to `project.py`, shared by the input checks and the views.

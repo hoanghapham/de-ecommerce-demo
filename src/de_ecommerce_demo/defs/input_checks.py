@@ -5,15 +5,15 @@ from pathlib import Path
 
 import dagster as dg
 import duckdb
-from dagster_dbt import DbtCliResource
 
 from de_ecommerce_demo.defs.load import load
 from de_ecommerce_demo.defs.resources import DataRoot
 from de_ecommerce_demo.project import (
-    DBT_PROJECT_DIR,
     DUCKDB_FILE,
+    dbt,
     merchant_work_dir,
     merchants_partitions,
+    parse_dbt_project,
     staging_schema,
 )
 from de_ecommerce_demo.utils import read_json
@@ -23,21 +23,10 @@ MAX_REPORTED_ROWS = 20
 MAX_RETRIES = 3
 SECONDS_BETWEEN_RETRIES = 2
 
-dbt = DbtCliResource(project_dir=str(DBT_PROJECT_DIR))
-
 
 def load_tests() -> dict[str, dict]:
-    """The dbt project's tests by unique id, parsing the project again only if it changed.
-
-    Every process of a run loads the definitions, and a parse takes seconds.
-    """
-    manifest_path = DBT_PROJECT_DIR / "target" / "manifest.json"
-    folders = [DBT_PROJECT_DIR / "models", DBT_PROJECT_DIR / "tests"]
-    inputs = [DBT_PROJECT_DIR / "dbt_project.yml", *folders, *(path for f in folders for path in f.rglob("*"))]
-    changed_at = max(path.stat().st_mtime for path in inputs)
-    if not manifest_path.is_file() or manifest_path.stat().st_mtime < changed_at:
-        dbt.cli(["parse", "--quiet"], target_path=manifest_path.parent).wait()
-    manifest = read_json(manifest_path)
+    """The dbt project's tests by unique id"""
+    manifest = read_json(parse_dbt_project())
     return {unique_id: node for unique_id, node in manifest["nodes"].items() if node["resource_type"] == "test"}
 
 

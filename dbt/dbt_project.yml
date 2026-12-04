@@ -11,9 +11,19 @@ vars:
   duckdb_path: target/unset.duckdb
   unknown_sku_error_share: 0.01
 
+models:
+  +materialized: table
+  +meta:
+    dagster:
+      group: views
+
 data_tests:
   # keeps failing rows, and makes not_null return whole rows instead of only the null column
   +store_failures: true
 
 flags:
   send_anonymous_usage_stats: false
+  batch_tests: true
+
+
+

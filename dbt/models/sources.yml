@@ -5,6 +5,11 @@ version: 2
 sources:
   - name: staging
     schema: "{{ var('merchant_schema') }}"
+    config:
+      meta:
+        dagster:
+          # every table is filled by the load asset, so the views depend on it
+          asset_key: [load]
     tables:
       - name: orders
         description: Orders of the admitted deliveries, resent versions included

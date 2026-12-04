@@ -12,8 +12,7 @@ Demo multi-tenant e-commerce pipeline in Dagster: nightly deliveries -> admissio
 
 - `src/de_ecommerce_demo/defs/`: Dagster definitions
 - `src/de_ecommerce_demo/utils.py`: admission helpers
-- `src/de_ecommerce_demo/queries/`: view SQL (stubs)
-- `dbt/`: dbt project with the quality checks
+- `dbt/`: dbt project with the view models and quality checks
 - `data/merchants.json`: the merchants
 - `data/deliveries/`: source input, READ-ONLY, its defects are intentional
 - `data/{staging,rejected,released,exceptions}/`: pipeline output

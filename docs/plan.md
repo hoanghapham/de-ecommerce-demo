@@ -184,16 +184,16 @@ Done when: the tests give that result for all three merchants, and a seeded defe
 
 ### Transformation
 
-- [ ] Implement the queries in `src/de_ecommerce_demo/queries` as dbt models
-- [ ] Resolve the loaded rows inside each view's SQL as CTEs. Resolution rules:
+- [x] Implement the queries as dbt models in `dbt/models`
+- [x] Resolve the loaded order rows once in the `resolved_order_lines` model, which the order views read. Resolution rules:
     - Latest order: one row per `order_id`, the version with the newest `updated_at`, then the highest `sequence`
     - Order lines: all lines from the delivery that won the order
     - Stock movements: one row per `movement_id` over all accepted deliveries (probably no need CTE, this uniqueness is ensured in the quality check)
     - Unknown article: `is_known_article` is false when the article is missing from the snapshot of the line's own delivery
-- [ ] explicit `ORDER BY [key]` in the views
+- [x] explicit `ORDER BY [key]` in the views
 - Dagster: for each tenant partition
-    - [ ] Execute the queries, write to duckdb tables with corresponding names
-- [ ] Write unknown-article lines to `data/exceptions/<merchant_id>/unknown_article_lines.csv` for manual review
+    - [x] Execute the queries, write to duckdb tables with corresponding names
+- [x] Write unknown-article lines to `data/exceptions/<merchant_id>/unknown_article_lines.csv` for manual review
     - Columns: `delivery_id`, `order_id`, `line_no`, `sku`, `qty`, `unit_price_net`, `unit_cost_net`, order `status`, `order_date`
     - Write it before the views quality check can block the run; replace it atomically on each run, with sorted rows and no run timestamps
     - Log a warning with the merchant, the line count, the share of lines and the file path
