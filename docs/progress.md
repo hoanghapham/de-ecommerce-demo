@@ -88,3 +88,20 @@ Decisions:
 - `stock_on_hand` does not deduplicate movements; the input checks guarantee unique `movement_id`s.
 - The exceptions file is always written, with only a header when there are no unknown lines.
 - Parsing the dbt project moved to `project.py`, shared by the input checks and the views.
+
+## 2026-12-04: quality check on views implemented
+
+In review; the user approved the skipped checks of models that dbt skips and the SQL repeated in the reconciliation tests. `uv run pytest` passes (44 tests). On the delivered data every `error` test passes for all three merchants, and the only warnings are `unknown_article_lines` and `lines_match_sale_movements` for `SKU-9999` in `m-1003`.
+
+Open from the plan's "Done when": an altered view fails the run before the step that follows the views, but "leaves `LATEST` unchanged" can only be checked once the release exists.
+
+Decisions:
+- The `views` step runs `dbt build`, so the tests on the models are Dagster asset checks of that step. `select="resource_type:model"` keeps the input checks out of it, and the input checks run with `--indirect-selection cautious` to keep the view tests out of theirs.
+- A failed error test on a model makes dbt skip the models that read it. The step then fails.
+- The check results of dagster-dbt are replaced by ones with the merchant and offending keys, using `evaluate_test` of the input checks.
+- The unknown-article share is two tests, like the stock movement share: a warning on any unknown line and an error above 1%.
+- Reconciliation tests resolve the latest order with `arg_max` from the sources. The resolution is repeated in three tests instead of a shared macro.
+- Keys, measures and merchant isolation are schema tests in `dbt/models/views.yml`. The partition's merchant is passed as the dbt var `merchant_id`.
+- The altered-view tests run against a temporary copy of the dbt project.
+- The tests of the views and of their checks are in one file, `tests/test_views.py`, and share one run over the delivered data.
+- To meet the run time requirement, the all-merchants command of the wrap-up will run the merchants one after another in one process (agreed with the user).

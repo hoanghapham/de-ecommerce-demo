@@ -1,6 +1,6 @@
-"""The views give the results expected in docs/plan.md on the full delivered data.
+"""The views and their checks give the results expected in docs/plan.md, and the checks catch altered views.
 
-The pipeline runs against a temporary copy of the data, never the real output.
+The pipeline runs against temporary copies of the data and the dbt project, never the real ones.
 """
 
 import shutil
@@ -11,27 +11,47 @@ from pathlib import Path
 import dagster as dg
 import duckdb
 import pytest
+from dagster_dbt import DbtCliResource
 
+from de_ecommerce_demo.defs import views as views_module
 from de_ecommerce_demo.defs.admission import admission
-from de_ecommerce_demo.defs.input_checks import input_checks
+from de_ecommerce_demo.defs.input_checks import (
+    TESTS as INPUT_TESTS,
+    input_checks,
+)
 from de_ecommerce_demo.defs.load import load
 from de_ecommerce_demo.defs.resources import DataRoot
 from de_ecommerce_demo.defs.views import EXCEPTIONS_FILE, views
-from de_ecommerce_demo.project import DATA_ROOT, merchants_partitions
-from de_ecommerce_demo.utils import file_digest
+from de_ecommerce_demo.project import DATA_ROOT, DBT_PROJECT_DIR, merchants_partitions, parse_dbt_project
+from de_ecommerce_demo.utils import file_digest, read_json
 
 VIEW_NAMES = ("daily_revenue", "article_performance", "stock_on_hand")
+VIEW_TESTS = {
+    node["name"]
+    for node in read_json(parse_dbt_project())["nodes"].values()
+    if node["resource_type"] == "test" and node["name"] not in {test["name"] for test in INPUT_TESTS.values()}
+}
+
+
+@dg.asset(partitions_def=merchants_partitions, deps=list(views.keys))
+def after_view_checks() -> None:
+    """Stands in for the release, which a failed view check must block"""
 
 
 def digest_files(folder: Path) -> dict[str, str]:
     return {str(path.relative_to(folder)): file_digest(path) for path in sorted(folder.rglob("*")) if path.is_file()}
 
 
+def copy_deliveries(data_root: Path) -> Path:
+    shutil.copytree(DATA_ROOT / "deliveries", data_root / "deliveries")
+    return data_root
+
+
 def run_pipeline(data_root: Path, merchant_id: str) -> tuple[dg.ExecuteInProcessResult, list[str]]:
     """Return the run result and the messages it logged"""
     with dg.DagsterInstance.ephemeral() as instance:
         result = dg.materialize(
-            [admission, load, input_checks, views],
+            [admission, load, input_checks, views, after_view_checks],
             partition_key=merchant_id,
             resources={"data_root": DataRoot(path=str(data_root))},
             instance=instance,
@@ -41,11 +61,25 @@ def run_pipeline(data_root: Path, merchant_id: str) -> tuple[dg.ExecuteInProcess
     return result, messages
 
 
+def view_checks(result: dg.ExecuteInProcessResult) -> dict[str, dg.AssetCheckEvaluation]:
+    return {check.check_name: check for check in result.get_asset_check_evaluations() if check.asset_key != load.key}
+
+
+def reached_release(result: dg.ExecuteInProcessResult) -> bool:
+    return bool(result.asset_materializations_for_node("after_view_checks"))
+
+
+def copy_dbt_project(folder: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
+    """Copy the dbt project and let the views step run the copy"""
+    shutil.copytree(DBT_PROJECT_DIR, folder, ignore=shutil.ignore_patterns("target", "logs"))
+    monkeypatch.setattr(views_module, "dbt", DbtCliResource(project_dir=str(folder)))
+    return folder
+
+
 @pytest.fixture(scope="module")
 def pipeline(tmp_path_factory: pytest.TempPathFactory):
     """Run every merchant over the delivered data once"""
-    data_root = tmp_path_factory.mktemp("views") / "data"
-    shutil.copytree(DATA_ROOT / "deliveries", data_root / "deliveries")
+    data_root = copy_deliveries(tmp_path_factory.mktemp("views") / "data")
     digests_before = digest_files(data_root / "deliveries")
     runs = {merchant: run_pipeline(data_root, merchant) for merchant in merchants_partitions.get_partition_keys()}
     assert digest_files(data_root / "deliveries") == digests_before
@@ -136,9 +170,28 @@ def test_rerun_leaves_the_exceptions_file_identical(pipeline):
     assert digest_files(folder) == before
 
 
+@pytest.mark.parametrize("merchant_id", merchants_partitions.get_partition_keys())
+def test_every_view_check_runs_and_nothing_is_blocked(pipeline, merchant_id):
+    result = pipeline[1][merchant_id][0]
+    assert set(view_checks(result)) == VIEW_TESTS
+    assert reached_release(result)
+
+
+def test_the_unknown_article_gives_the_only_warnings(pipeline):
+    failed = {
+        (merchant, name): check
+        for merchant, (result, _) in pipeline[1].items()
+        for name, check in view_checks(result).items()
+        if not check.passed
+    }
+    assert set(failed) == {("m-1003", "unknown_article_lines"), ("m-1003", "lines_match_sale_movements")}
+    for check in failed.values():
+        assert check.severity == dg.AssetCheckSeverity.WARN
+        assert [row["sku"] for row in check.metadata["offending_keys"].value] == ["SKU-9999"]
+
+
 def test_failed_input_check_blocks_the_views(tmp_path):
-    data_root = tmp_path / "data"
-    shutil.copytree(DATA_ROOT / "deliveries", data_root / "deliveries")
+    data_root = copy_deliveries(tmp_path / "data")
     # an altered file without a new manifest would be rejected at admission, so alter both
     delivery = data_root / "deliveries" / "m-1002" / "d-20261001T233900Z"
     orders, manifest = delivery / "orders.csv", delivery / "manifest.json"
@@ -151,3 +204,70 @@ def test_failed_input_check_blocks_the_views(tmp_path):
     assert not result.success
     assert not result.asset_materializations_for_node("views")
     assert not (data_root / "exceptions" / "m-1002").exists()
+
+
+@pytest.mark.parametrize(
+    ("model", "original", "altered", "check"),
+    [
+        (
+            "daily_revenue",
+            "sum(line_revenue_net) as net_revenue",
+            "sum(line_revenue_net) + 0.01 as net_revenue",
+            "revenue_and_margin_match_deliveries",
+        ),
+        (
+            "daily_revenue",
+            "count(distinct order_id) as order_count",
+            "count(distinct order_id) + 1 as order_count",
+            "order_count_matches_deliveries",
+        ),
+        (
+            "article_performance",
+            "sum(qty)::bigint as quantity_sold",
+            "sum(qty)::bigint + 1 as quantity_sold",
+            "quantity_sold_matches_deliveries",
+        ),
+        (
+            "stock_on_hand",
+            "group by merchant_id, sku",
+            "where sku <> 'SKU-1001'\ngroup by merchant_id, sku",
+            "stock_on_hand_matches_movements",
+        ),
+        (
+            "stock_on_hand",
+            "    merchant_id,\n",
+            "    'm-1001' as merchant_id,\n",
+            "stock_on_hand_only_this_merchant",
+        ),
+    ],
+)
+def test_altered_view_fails_the_run_with_keys(tmp_path, monkeypatch, model, original, altered, check):
+    project = copy_dbt_project(tmp_path / "dbt", monkeypatch)
+    sql_path = project / "models" / f"{model}.sql"
+    sql = sql_path.read_text()
+    assert original in sql
+    sql_path.write_text(sql.replace(original, altered))
+
+    result, messages = run_pipeline(copy_deliveries(tmp_path / "data"), "m-1002")
+
+    failure = view_checks(result)[check]
+    assert failure.severity == dg.AssetCheckSeverity.ERROR
+    assert failure.metadata["offending_keys"].value
+    assert any(f"merchant=m-1002 step=views check={check} fail" in message for message in messages)
+    assert not result.success
+    assert not reached_release(result)
+
+
+def test_too_many_unknown_articles_stop_the_run_after_the_exceptions_file(tmp_path, monkeypatch):
+    project = copy_dbt_project(tmp_path / "dbt", monkeypatch)
+    settings = project / "dbt_project.yml"
+    settings.write_text(settings.read_text().replace("unknown_sku_error_share: 0.01", "unknown_sku_error_share: 0.001"))
+    data_root = copy_deliveries(tmp_path / "data")
+
+    # the delivered unknown line is 0.54% of the lines of m-1003
+    result, _ = run_pipeline(data_root, "m-1003")
+
+    assert view_checks(result)["unknown_article_share"].severity == dg.AssetCheckSeverity.ERROR
+    assert not view_checks(result)["unknown_article_share"].passed
+    assert not reached_release(result)
+    assert "SKU-9999" in (data_root / "exceptions" / "m-1003" / EXCEPTIONS_FILE).read_text()

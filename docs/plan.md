@@ -205,8 +205,8 @@ Done when: the three views build for all three merchants; `m-1002-O00061` (cance
 
 Runs after transformation and before release, per merchant, as dbt tests. Any `error` stops the release, and `LATEST` stays unchanged. Money is compared as exact decimals. "Counted orders" are resolved orders with latest status `paid` or `shipped`. Negative stock and negative margin are not failures.
 
-- [ ] Implement the tests below
-- [ ] Keep the reconciliation tests independent of the views: compute the expected figures from the loaded source tables, never from a view's SQL or intermediate results, and resolve the latest order a different way (for example `arg_max` where the views use a window function). The duplicated logic is intentional
+- [x] Implement the tests below
+- [x] Keep the reconciliation tests independent of the views: compute the expected figures from the loaded source tables, never from a view's SQL or intermediate results, and resolve the latest order a different way (for example `arg_max` where the views use a window function). The duplicated logic is intentional
 
 | Check | Rule | Severity |
 | --- | --- | --- |
@@ -251,7 +251,11 @@ Done when: the single script exits 0 and prints a pass or fail line for each pro
 
 ### Wrap up
 - [ ] Add one command that runs the pipeline for all merchants and continues past a failed merchant, exiting non-zero if any failed
+    - A short script that loads the definitions once and runs the merchants one after another in the same process. `dg launch` stays the way to run a single merchant
+    - The full run must finish in well under a minute on a laptop. Measured without the release step: 28 s this way, against about 72 s with one `dg launch` per merchant
+    - Do not run merchants in parallel, and do not merge the input checks and views dbt calls
 - [ ] The pipeline command repeats all rejection alerts in a clearly marked block at the end of its output
+- [ ] Later, optional: trim the test suite's run time (close to 3 minutes). The five altered-view cases in `tests/test_views.py` each run the pipeline once; one or two are enough to show that a failed view check blocks the run. Trimming them loses the proof that each reconciliation test catches its own kind of error
 - [ ] Provide a run overview showing, per merchant, each step's status and, for a failure, the step and reason. Keep run history between runs (set `DAGSTER_HOME`) so command-line runs appear in the UI
 - [ ] Write install instructions to `docs/running.md`, including `uv sync` and `dbt deps`
 - [ ] Add pipeline run instructions to `docs/running.md`: running the pipeline, the idempotency proof and the quality checks

@@ -24,13 +24,18 @@ MAX_RETRIES = 3
 SECONDS_BETWEEN_RETRIES = 2
 
 
-def load_tests() -> dict[str, dict]:
-    """The dbt project's tests by unique id"""
+def load_input_tests() -> dict[str, dict]:
+    """The dbt tests that read only the loaded tables, by unique id"""
     manifest = read_json(parse_dbt_project())
-    return {unique_id: node for unique_id, node in manifest["nodes"].items() if node["resource_type"] == "test"}
+    return {
+        unique_id: node
+        for unique_id, node in manifest["nodes"].items()
+        if node["resource_type"] == "test"
+        and all(parent.startswith("source.") for parent in node["depends_on"]["nodes"])
+    }
 
 
-TESTS = load_tests()
+TESTS = load_input_tests()
 
 CHECK_SPECS = [
     dg.AssetCheckSpec(
@@ -55,7 +60,8 @@ def run_dbt_tests(merchant_id: str, work_dir: Path) -> list[dict]:
     """Run the source tests against the run's database and return dbt's result per test"""
     dbt_vars = {"merchant_schema": staging_schema(merchant_id), "duckdb_path": str(work_dir / DUCKDB_FILE)}
     invocation = dbt.cli(
-        ["test", "--select", "source:staging", "--vars", json.dumps(dbt_vars)],
+        # cautious leaves out the view tests that also read a source
+        ["test", "--select", "source:staging", "--indirect-selection", "cautious", "--vars", json.dumps(dbt_vars)],
         target_path=work_dir / "dbt_target",
         raise_on_error=False,
     ).wait()
@@ -68,12 +74,18 @@ def run_dbt_tests(merchant_id: str, work_dir: Path) -> list[dict]:
         ) from error
 
 
-def evaluate_test(context: dg.AssetCheckExecutionContext, database: Path, result: dict) -> dg.AssetCheckResult:
+def evaluate_test(
+    context: dg.AssetExecutionContext | dg.AssetCheckExecutionContext,
+    step: str,
+    check_key: dg.AssetCheckKey,
+    database: Path,
+    result: dict,
+) -> dg.AssetCheckResult:
     """Turn one dbt result into an asset check result, and log it with the offending keys"""
-    check = TESTS[result["unique_id"]]["name"]
+    check = check_key.name
     status = result["status"]
-    subject = f"merchant={context.partition_key} step={STEP} check={check}"
-    metadata = {"merchant_id": context.partition_key, "step": STEP, "check": check, "dbt_status": status}
+    subject = f"merchant={context.partition_key} step={step} check={check}"
+    metadata = {"merchant_id": context.partition_key, "step": step, "check": check, "dbt_status": status}
 
     if status == "pass":
         context.log.info(f"{subject} passed")
@@ -89,7 +101,7 @@ def evaluate_test(context: dg.AssetCheckExecutionContext, database: Path, result
 
     return dg.AssetCheckResult(
         check_name=check,
-        asset_key=load.key,
+        asset_key=check_key.asset_key,
         passed=status == "pass",
         severity=dg.AssetCheckSeverity.WARN if status == "warn" else dg.AssetCheckSeverity.ERROR,
         metadata=metadata,
@@ -106,7 +118,10 @@ def check_merchant_inputs(context: dg.AssetCheckExecutionContext, data_root: Pat
         context.log.error(failure)
         raise dg.Failure(description=failure, metadata={"merchant_id": merchant_id, "step": STEP})
 
-    return [evaluate_test(context, database, result) for result in run_dbt_tests(merchant_id, work_dir)]
+    return [
+        evaluate_test(context, STEP, dg.AssetCheckKey(load.key, TESTS[result["unique_id"]]["name"]), database, result)
+        for result in run_dbt_tests(merchant_id, work_dir)
+    ]
 
 
 @dg.multi_asset_check(specs=CHECK_SPECS)
