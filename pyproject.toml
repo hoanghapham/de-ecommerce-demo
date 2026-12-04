@@ -4,13 +4,17 @@ requires-python = ">=3.12,<3.15"
 version = "0.1.0"
 dependencies = [
     "dagster==1.13.31",
+    "dagster-dbt>=0.29.31",
+    "dbt-duckdb>=1.11.1",
     "duckdb>=2.0.1",
+    "pydantic>=2.14.4",
 ]
 
 [dependency-groups]
 dev = [
     "dagster-dg-cli",
     "dagster-webserver",
+    "pytest>=9.2.0",
 ]
 
 [build-system]
@@ -29,4 +33,53 @@ registry_modules = [
     "de_ecommerce_demo.components.*",
 ]
 
+[tool.ruff]
+line-length = 120
+target-version = "py312"
+fix = true
+unsafe-fixes = false
 
+[tool.ruff.format]
+quote-style = "double"
+indent-style = "space"
+skip-magic-trailing-comma = false
+line-ending = "auto"
+docstring-code-format = true
+
+[tool.ruff.lint]
+select = [
+    "F",  # default Ruff rules
+    "E",  # pycodestyle Errors
+    "W",  # pycodestyle Warnings
+    "I",  # import sorting
+    "UP", # modern syntax updates
+    "B",  # flake8 common pitfalls & best practices
+    "Q",  # flake8 consistent quotes
+    "N",  # naming conventions
+]
+ignore = [
+    "F401", # Unused import
+    "E501", # line too long
+    "B008", # function call in argument defaults
+    "D400", # first line in docstring should end with period
+]
+fixable = ["ALL"]
+extend-select = [
+    "PLR2004", # magic value used in comparison
+    "D101",    # missing docstring in public class
+    "D102",    # missing docstring in public method
+    "D103",    # missing docstring in public function
+    "D201",    # no blank lines before function docstring
+    "D202",    # no blank lines after function docstring
+    "D215",    # section underline is over-indented
+]
+
+[tool.ruff.lint.isort]
+combine-as-imports = true
+force-wrap-aliases = true
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**/*.py" = ["PLR2004", "D101", "D102", "D103"]
+
+[tool.ruff.lint.pep8-naming]
+classmethod-decorators = ["classmethod", "pydantic.field_validator"]

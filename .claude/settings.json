@@ -7,7 +7,8 @@
       "Read(./.tmp_dagster_home_*/**)",
       "Read(**/__pycache__/**)",
       "Read(**/.pytest_cache/**)",
-      "Read(**/.DS_Store)"
+      "Read(**/.DS_Store)",
+      "Edit(./data/deliveries/**)"
     ]
   }
 }
