@@ -1,4 +1,4 @@
-"""The input checks give the results expected in ai-journey/agent_docs/plan.md, and catch seeded defects.
+"""The input checks give the results expected in ai-journey/plan/plan.md, and catch seeded defects.
 
 The pipeline runs against temporary copies of the data, never the real output.
 """
