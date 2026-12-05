@@ -156,12 +156,7 @@ def publish_merchant(
         unfinished = merchant_dir / f"{UNFINISHED_PREFIX}{context.run.run_id}"
         row_counts = write_release(work_dir, unfinished, current_release_id, admitted)
         version = move_to_next_version(merchant_dir, unfinished)
-        try:
-            point_latest_at(merchant_dir, version)
-        except OSError:
-            # If OSError, LATEST does not point to this version -> no consumer reads it
-            shutil.rmtree(merchant_dir / version)
-            raise
+        point_latest_at(merchant_dir, version)
         context.log.info(f"{subject} published version={version} release_id={current_release_id} rows={row_counts}")
     else:
         version = latest
