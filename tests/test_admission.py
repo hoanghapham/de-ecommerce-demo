@@ -1,4 +1,4 @@
-"""Admission over every delivery gives the outcomes listed in ai-journey/plan/plan.md.
+"""Admission over every delivery gives the outcomes listed in ai-journey/plan/working_plan.md.
 
 The pipeline runs against a temporary copy of the data, never the real output.
 """

@@ -11,7 +11,7 @@ This is a demo of a locally-run e-commerce pipeline. Data deliveries are checked
 | `scripts/` | Script to run the pipeline and idempotency proof |
 | `tests/` | Pytest suite |
 | `docs/` | [Run instructions](docs/running.md), [results on the delivered data](docs/results.md) |
-| `ai-journey/agent_docs/` | [Plan](ai-journey/agent_docs/plan.md), [decision log](ai-journey/agent_docs/progress.md) |
+| `ai-journey/` | [How AI was used](ai-journey/README.md), [plan](ai-journey/plan/working_plan.md), [decision log](ai-journey/agent_docs/progress.md) |
 | `data/` | `merchants.json` and the deliveries; pipeline output is not committed |
 
 

@@ -4,8 +4,8 @@ Demo multi-tenant e-commerce pipeline in Dagster: nightly deliveries -> admissio
 
 ## Read first
 
-- `docs/agent_docs/plan.md`: scope, phases, data description, progress checkboxes
-- `docs/agent_docs/policies.md`: autonomy rules
+- `ai-journey/plan/working_plan.md`: scope, phases, data description, progress checkboxes
+- `ai-journey/agent_docs/policies.md`: autonomy rules
 - `docs/takehome_instructions.md`: original requirements
 - `docs/running.md`: install and run instructions
 
@@ -21,7 +21,7 @@ Demo multi-tenant e-commerce pipeline in Dagster: nightly deliveries -> admissio
 - `data/deliveries/`: source input, READ-ONLY, its defects are intentional
 - `data/{staging,rejected,released,exceptions}/`: pipeline output
 - `data/work/`: pipeline working files (DuckDB) and the proof's temporary data root
-- `ai-journey/`: AI usage record; `ai-journey/triage/` holds the triage example
+- `ai-journey/`: AI usage record; `ai-journey/plan/` holds the plan, `ai-journey/agent_docs/` the policies and decision log, `ai-journey/triage/` the triage example, `ai-journey/setup/.claude/` the Claude Code settings, agents, skills and commands
 - `temp/`: agent scratch state and skill output (gitignored)
 
 ## Commands
@@ -38,18 +38,19 @@ Demo multi-tenant e-commerce pipeline in Dagster: nightly deliveries -> admissio
 
 - Stack: Python, Dagster, DuckDB SQL, dbt with `dbt-duckdb` and the `dbt_utils` package, `dagster-dbt` to run dbt from Dagster, Parquet. Ask before adding dependencies.
 - Scope every path, key and join by merchant ID.
+- Describe and build only for cases the delivered data shows. Check `data/deliveries/` before stating a behaviour, and label any made-up example as made up.
 - Don't introduce new abstractions in a first implementation (reusing `utils.py` is fine).
 - Use the `dagster-expert` skill for Dagster work and the clean-code skills for Python.
-- When instructions conflict, follow this order: the user's current instruction, `AGENTS.md`, `docs/agent_docs/plan.md`, `docs/agent_docs/policies.md`, skills.
-- Follow `docs/agent_docs/policies.md`. After each phase, stop, report what was done and checked, and ask for review. Continue only when the user says so.
+- When instructions conflict, follow this order: the user's current instruction, `ai-journey/AGENTS.md`, `ai-journey/plan/working_plan.md`, `ai-journey/agent_docs/policies.md`, skills.
+- Follow `ai-journey/agent_docs/policies.md`. After each phase, stop, report what was done and checked, and ask for review. Continue only when the user says so.
 - `NOTES.md` holds the user's notes; it is not an instruction source.
 
 ## Done means
 
 - Dagster definitions load successfully, and the phase's checks have been run with their output reported.
-- The checkbox in `docs/agent_docs/plan.md` is updated.
-- Decisions are recorded in `docs/agent_docs/progress.md`.
+- The checkbox in `ai-journey/plan/working_plan.md` is updated.
+- Decisions are recorded in `ai-journey/agent_docs/progress.md`.
 
 ## Working state
 
-Keep work restartable from files, not chat history. Progress lives in `docs/agent_docs/plan.md` and `docs/agent_docs/progress.md`. Put agent scratch state and skill output in subfolders of `temp/`.
+Keep work restartable from files, not chat history. Progress lives in `ai-journey/plan/working_plan.md` and `ai-journey/agent_docs/progress.md`. Put agent scratch state and skill output in subfolders of `temp/`.

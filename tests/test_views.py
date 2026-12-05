@@ -1,4 +1,4 @@
-"""The views and their checks match ai-journey/plan/plan.md, and the checks catch altered views.
+"""The views and their checks match ai-journey/plan/working_plan.md, and the checks catch altered views.
 
 The pipeline runs against temporary copies of the data and the dbt project, never the real ones.
 """

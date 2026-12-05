@@ -1,6 +1,6 @@
 # Progress
 
-Decisions and progress notes per phase, newest last. Checkboxes live in `plan.md`.
+Decisions and progress notes per phase, newest last. Checkboxes live in `../plan/working_plan.md`.
 
 ## 2026-12-03: dbt dependencies
 
@@ -22,7 +22,7 @@ The next release version is the highest existing version folder + 1, so a folder
 
 Reconciliation tests compute expected figures from the source tables independently of the views. Hand-checkable expected values are verified in the Transformation verification script. No late-batch value check: in the current data, upload order never conflicts with sequence for any order.
 
-Instruction cleanup: the precedence order is stated only in `AGENTS.md` (user, `AGENTS.md`, policies, plan, skills). Policies apply as written, with a review stop after each phase. Not-null checks cover ID fields only. Each run cleans only its own work folder. The alert block moved to Wrap up, which now has checkboxes, a "Done when" and run instructions in `docs/running.md`. The user writes the README, reflection and `ai-journey/`.
+Instruction cleanup: the precedence order is stated only in `AGENTS.md` (user, `AGENTS.md`, policies, plan, skills). Policies apply as written, with a review stop after each phase. Not-null checks cover ID fields only. Each run cleans only its own work folder. The alert block moved to Wrap up, which now has checkboxes, a "Done when" and run instructions in `docs/running.md`. The user writes the README and reflection.
 
 Precedence changed: `docs/plan.md` now ranks above the policies. The review stop after each phase still applies. Not-null checks stay on ID fields only; the user accepted that blanks in other fields are not caught by that check.
 
@@ -204,6 +204,12 @@ At the user's request, `daily_revenue`, `article_performance` and the view check
 
 Compared with `v2`, `v3` counts 38 more orders and 10,503.59 more net revenue over the three merchants; `stock_on_hand` is unchanged. Because of the rule change, the expected values for `m-1003` on 2026-10-01 in the plan and the view test changed from 6 orders, 1828.27 revenue and 1084.07 margin to 7, 2216.63 and 1280.43, checked against the delivered CSVs.
 
+## 2026-12-05: triage command
+
+At the user's request, added the `/triage-issue` command in `.claude/commands/triage-issue.md`. A fresh subagent investigates one issue, stops for the user's opinion on its hypotheses, then tests them, proposes a fix and stops for review. It changes no code and no data. The command has not been run yet.
+
+The `m-1002-B007` evidence was only in the gitignored `temp/triage/`, so it was copied to `ai-journey/triage/m-1002-B007/`; `diff -r` showed the copies identical.
+
 ## 2026-12-05: rejected deliveries block the release
 
 At the user's request, a merchant with a rejected delivery now fails at the release step and publishes nothing; the reason lists every rejected delivery. This replaces the earlier decision that a rejection does not block. Duplicates stay exempt, as a duplicate must change nothing. Warnings still do not block. Admission, load, checks and views run as before.
@@ -219,6 +225,10 @@ At the user's request, the `release` pool was removed, so that writes of differe
 At the user's request, `scripts/run_pipeline.py` runs one process per merchant instead of one merchant after another. This replaces the earlier sequential decision, including the note about `run_pipeline.py` above. The parent process parses the dbt project and opens the Dagster instance once before starting the workers. A run that raises, or whose process dies, is reported in the overview; a dead process also fails the runs still pending in the pool. Log lines of the merchants are interleaved.
 
 A run from empty output with an empty `DAGSTER_HOME` took 15.2 s on a 10-core laptop (previously about 31 s). It published `m-1001` and `m-1003` and exited non-zero because `m-1002` is blocked. `uv run pytest` passed (47 tests) and definitions load. The idempotency proof was not rerun; it does not use this script.
+
+## 2026-12-05: AI journey folder
+
+At the user's request, the agent drafted `ai-journey/` (index, judgment, plan, prompts, setup, workflow, closed loop, catch and code reviews) for the user to revise. The user chose the invented-data-cases episode as the catch and will do the triage example. The rule on claims grounded in the data was added to `AGENTS.md`.
 
 ## 2026-12-05: clean-code quick wins
 
@@ -239,3 +249,49 @@ A merchant with a rejection gets no load, input checks or views, so other proble
 ## 2026-12-05: shared error handling
 
 At the user's request, the repeated `try`/`except` blocks of the five steps were replaced by one context manager, `reporting_errors`, in `src/de_ecommerce_demo/errors.py`, which also holds the retry settings. Which file and database errors are retried, how often and with what delay is unchanged. Changed: `admission` reports the check `file_or_database_access` instead of `file_access`, without the file name in `offending_keys`; other DuckDB errors in the input checks now give the same formatted failure as elsewhere. `PIPELINE_VERSION` was not raised, as releases do not change.
+
+At the user's request, `docs/agent_docs/` was moved to `ai-journey/agent_docs/` and the references to it were updated. Earlier entries and the triage report keep the old paths.
+
+## 2026-12-05: AI journey consistency pass
+
+The `/triage-issue` command has since been run on `m-1002-B007`; its hypotheses and report are in `ai-journey/triage/m-1002-B007/`. The user moved the plan to `ai-journey/plan/plan.md`; references were updated, and statements in the plan and the AI journey documents that no longer matched the work were corrected.
+
+The two review reports linked from the AI journey documents are placeholders until the user adds them. The instruction files, agent docs and `.claude/` are to move into `ai-journey/setup/`; at the user's request only placeholders were created, and `ai-journey/README.md` notes how Claude Code would load them.
+
+## 2026-12-05: fixes from the devil review
+
+At the user's request, findings 9, 10, 12 and 13 of `ai-journey/reviews/20261205_2133-feat-pipeline-devil-review-1.md` were fixed. The release no longer removes the version folder if the `LATEST` swap fails; this replaces the earlier decision, and the next run still skips that version number. The proof no longer shuffles the folder listing, which had no effect, and compares the release files of the shuffled runs with the baseline. A test now checks that the triage example is kept. The three dbt joins named in finding 10 are scoped by `merchant_id`. `resolved_order_lines` has a uniqueness test. `PIPELINE_VERSION` was not raised, as releases do not change.
+
+The user kept findings 1 (a rejected delivery blocks the release) and 2 (what is committed) as decisions, and set aside findings 3, 4, 5, 7 and 11.
+
+`uv run pytest` passed (51 tests), definitions load and the five idempotency proofs passed.
+
+## 2026-12-05: further verdicts on the devil review
+
+At the user's request, findings 6 and 14 were applied. Removed: the price and cost check against article history, the stock movement unknown-SKU share check, the `unknown_article_lines` view test, and the `not_null` tests on the `merchant_id` and `delivery_id` that the load step fills. The unknown line is still reported by `order_lines_known_sku`, `lines_match_sale_movements`, the log warning and the exceptions file; `unknown_article_share` still fails above 1%. The plan was updated, including its claim that the release manifest never goes stale. Of the three joins scoped under finding 10, only the one in `exists_in_same_delivery` remains.
+
+For finding 8, `ai-journey/triage/m-1002-B007/review.md` was written from the user's answers. The user asked to note there and in the README that a process to review rejections and clear blocks is needed, and that neither a mechanism nor a playbook exists yet.
+
+## 2026-12-05: Claude Code folder moved into the AI journey
+
+At the user's request, `.claude/` was moved to `ai-journey/setup/.claude/`, with the two user-level skill copies in its `skills/`. A session now needs `--add-dir` and `--settings` to load it, as described in `ai-journey/README.md`; without them the rule that denies edits under `data/deliveries/` does not apply. References to the renamed plan files and broken Markdown links were fixed. The 12:30 clean-code report was rebuilt from the session transcript, and links to the earlier adversarial review were replaced by the 21:33 one.
+
+## 2026-12-05: first adversarial review restored
+
+At the user's request, `ai-journey/reviews/20261205_1218-feat-pipeline-devil-review-1.md` was rebuilt by replaying the writes and edits of the reviewing agent's session log, and `ai-journey/closed-loop.md` now describes that review and the evening one in order.
+
+## 2026-12-05: triage documents merged
+
+At the user's request, `issue.md`, `hypotheses.md` and `review.md` of the `m-1002-B007` triage were merged into its `report.md`. The text is kept apart from headings, file cross-references and the results summary of the hypotheses file, which repeated the report's table. Earlier entries keep the old file names.
+
+## 2026-12-05: old triage work set aside
+
+At the user's request, the earlier triage work was moved to `temp/old-triage/` before a new triage run; the collected evidence in `ai-journey/triage/m-1002-B007/data/` was moved back.
+
+## 2026-12-06: AGENTS.md moved, triage copies rebuildable
+
+At the user's request, `AGENTS.md` was moved to `ai-journey/AGENTS.md` and the placeholders in `ai-journey/setup/` were removed. `ai-journey/triage/work/rebuild.py` rebuilds the triage's scratch copies and reruns its scripts; the copies and run databases are ignored by `ai-journey/triage/work/.gitignore`. Rebuilt from empty folders, the copies matched the originals and the six saved outputs were the same.
+
+At the user's request, the user name in the home folder paths of the collected `run_51f62cc8.err` was replaced with `<user>`. Commit `30690b2` still holds the original.
+
+At the user's request, the references in the AI journey documents were pointed at the new triage report, `ai-journey/triage/reports/main.md`, and the note about the earlier report was removed.

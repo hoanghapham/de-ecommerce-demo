@@ -17,7 +17,7 @@ Do not implement the following features:
 - Serving API or dashboard. The release files are the product.
 - Exhaustive test coverage beyond what the user planned (only idempotency proof and some basic quality checks are necessary)
 - Exhaustive performance optimization (Resource config, async...)
-- The README, the reflection and `ai-journey/`: the user writes these. The exception is the triage example in `ai-journey/triage/`
+- The README and the reflection: the user owns these. Agents draft or edit them only when the user asks
 
 ## Context
 Relevant files, existing code to reuse, source of truth if documents conflict.
@@ -56,7 +56,7 @@ The pipeline must expect these issues and resolve them, or fail loudly where nec
 
 ## Autonomy policies
 
-The agent must abide to autonomy policies described here: `docs/agent_docs/policies.md`
+The agent must abide to autonomy policies described here: `ai-journey/agent_docs/policies.md`
 
 ## Implementation guideline
 
@@ -92,7 +92,7 @@ Use only the mentioned tech to implement this pipeline
 
 ### Release identity
 
-- Each run derives `release_id` from the accepted set: a hash of the sorted (`batch_id`, file `sha256`) pairs plus a pipeline code version. It also covers the rejected deliveries (id and reasons, duplicates excluded) and the missing sequences, so that the release manifest never goes stale.
+- Each run derives `release_id` from the accepted set: a hash of the sorted (`batch_id`, file `sha256`) pairs plus a pipeline code version. It also covers the rejected deliveries (id and reasons, duplicates excluded) and the missing sequences, so that a change in either gives a new release. It does not cover everything the release manifest records, such as the `delivery_id`, sequence and creation time of the accepted deliveries, so these can go stale.
 - `release_id` is metadata in `release_manifest.json` and in Dagster. Release folders keep sequential version numbers.
 
 ### No incremental processing
@@ -111,8 +111,8 @@ Implement the phases in order. STOP after done implementing each phase and ask t
 ### General instructions (apply to all phases)
 
 - Across all phases, remember to partition data by merchant ID
-- Across all phases, log through Dagster's `context.log`. Each entry names the merchant, the step and, where relevant, the delivery, check and offending keys. Log admit and reject decisions with reasons (including duplicates), row counts per step, every check result, and the release published or skipped. A failure must be logged with its reason before it is raised.
-- Never write into `data/deliveries/`. Each phase's verification script compares the digests of its files before and after the run
+- Across all phases, log through Dagster's `context.log`. Each entry names the merchant, the step and, where relevant, the delivery, check and offending keys. Log admit and reject decisions with reasons (including duplicates), row counts per step (except admission, which logs delivery counts), every check result, and the release published or skipped. A failure must be logged with its reason before it is raised.
+- Never write into `data/deliveries/`. The input check, view and release tests compare the digests of its files before and after the run
 - DuckDB working files go in `data/work/<merchant_id>/<run_id>/`, never inside a delivery or release folder. Each run cleans only its own folder, at the start and after success, and never another run's; keep it after a failure for triage
 - Partition every asset by merchant, one asset per step (admission, load, views, release). Input checks and view checks are Dagster asset checks, following the `dagster-dbt` paradigm; an `error` failure must stop the downstream assets
 - Add a retry policy for transient errors such as file I/O or a locked database. Do not retry failed quality checks or rejected deliveries
@@ -170,12 +170,11 @@ Runs after admission and before transformation, per merchant. Write the checks a
 | Duplicates across deliveries | `movement_id` is unique across accepted deliveries (movements are append-only). Repeated orders, lines and articles are expected here | error |
 | `order_lines.order_id > orders.order_id` | Every line has its order in the same delivery | error |
 | `order_lines.sku > articles.sku` | The article is in the same delivery's snapshot. The 1% error threshold is applied in the views quality check, on resolved lines | warn |
-| `stock_movements.sku > articles.sku` | The article is in the same delivery's snapshot. The share is measured per merchant over all accepted movements | warn; error above 1% |
+| `stock_movements.sku > articles.sku` | The article is in the same delivery's snapshot | warn |
 | `stock_movements.order_id > orders.order_id` | When filled, the order is in the same delivery | error |
 | Schema | Expected columns present | error |
-| Not null | ID fields: `merchant_id`, `delivery_id`, `order_id`, `line_no`, `sku`, `movement_id`. `stock_movements.order_id` may be null | error |
+| Not null | ID fields from the CSV files: `order_id`, `line_no`, `sku`, `movement_id`. `stock_movements.order_id` may be null | error |
 | Accepted values | `status`: `open`, `paid`, `shipped`, `cancelled`. `reason`: `sale`, `cancellation`, `goods_receipt` | error |
-| Line price and cost against articles | `unit_price_net` and `unit_cost_net` each match a value the article had in a snapshot up to that delivery, by `sequence`. Comparing only with the current snapshot would flag the valid line of `m-1002-O00061`. Unknown articles are skipped | warn |
 
 Expected on the current data: no errors, and one warning for the unknown article `SKU-9999` in `m-1003`.
 
@@ -210,7 +209,7 @@ Runs after transformation and before release, per merchant, as dbt tests. Any `e
 
 | Check | Rule | Severity |
 | --- | --- | --- |
-| Unknown article share | Resolved order lines with `is_known_article = false`, as a share of all resolved order lines of the merchant. Expected: one warning, for `SKU-9999` in `m-1003` | warn; error above 1% |
+| Unknown article share | Resolved order lines with `is_known_article = false`, as a share of all resolved order lines of the merchant. Expected: below the limit; the unknown line of `m-1003` is warned about by the input check and in the log | error above 1% |
 | Lines against sale movements | Per order and SKU, resolved line `qty` equals the quantity of `sale` movements. Expected: one warning, for `SKU-9999` | warn |
 | Sum of views matches accepted deliveries | Net revenue and net margin of `daily_revenue`, of `article_performance`, and recomputed from the resolved lines of counted orders are equal | error |
 | Order count | Sum of orders in `daily_revenue` equals the number of counted orders, and matches per `order_date` | error |
@@ -219,7 +218,7 @@ Runs after transformation and before release, per merchant, as dbt tests. Any `e
 | View keys | One row per `order_date` in `daily_revenue`, and per `sku` in `article_performance` and `stock_on_hand`; keys and measures are not null | error |
 | Merchant isolation | Views contain only rows built from the partition's merchant | error |
 
-Done when: every `error` test passes for all three merchants, the only warnings are for `SKU-9999` (unknown article share and lines against sale movements), and a deliberately altered view total fails the run.
+Done when: every `error` test passes for all three merchants, the only view warning is for `SKU-9999` (lines against sale movements), and a deliberately altered view total fails the run.
 
 
 

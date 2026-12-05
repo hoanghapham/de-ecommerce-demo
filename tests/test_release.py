@@ -1,4 +1,4 @@
-"""Releases are versioned and repeatable, as described in ai-journey/plan/plan.md.
+"""Releases are versioned and repeatable, as described in ai-journey/plan/working_plan.md.
 
 The pipeline runs against temporary copies of the data, never the real output.
 """
