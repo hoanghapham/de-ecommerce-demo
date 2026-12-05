@@ -92,7 +92,7 @@ This step only applies if the code under review is a shared library/package that
 - Keep this strictly separate from the main **Findings** section: bugs, edge cases, or migration mistakes that live in the downstream repo (not in the repo being reviewed) belong in **Downstream Impact**, not in **Findings** — even if discovered while investigating downstream impact (e.g. by running the downstream test suite against a local editable link). **Findings** covers only the diff in the repo actually being reviewed.
 
 ### 4. Invoke Devils-Architect Agent
-- Use the @devils-architect agent from `./.claude/agents/devils-architect.md`
+- Use the @devils-architect agent from `./ai-journey/setup/.claude/agents/devils-architect.md`
 - Provide:
   - Current code changes (diffs)
   - List of modified files
@@ -112,7 +112,7 @@ This step only applies if the code under review is a shared library/package that
   - **Breaking changes for downstream consumers** (renamed fields, changed signatures, removed models, altered return shapes)
 
 ### 5. Determine Review Round Number
-- List existing files in `temp/code-review/` matching `BRANCH_SLUG-devil-review-*.md` (see step 6 for how `BRANCH_SLUG` is built)
+- List existing files in `temp/code-review/` matching `*BRANCH_SLUG-devil-review-*.md` (see step 6 for how `BRANCH_SLUG` is built; the leading `*` covers the timestamp prefix)
 - Round number `N` = count of existing matching files + 1 (first review on this branch is round 1, the next is round 2, etc.)
 
 ### 6. Output & Save Review
@@ -121,8 +121,9 @@ This step only applies if the code under review is a shared library/package that
   - `TICKET_ID`: Ticket/issue ID extracted from the branch name, if the project uses one (e.g. `PROJ-4426`). If no ticket ID found, omit this segment.
   - `TICKET_SLUG`: The human-readable slug portion of the branch name after the ticket ID (e.g. `auth-refactor`). If no ticket ID found, use the full branch name sanitized.
   - `BRANCH_SLUG` = `TICKET_ID-TICKET_SLUG` (or just the sanitized branch name if no ticket ID)
-- Generate filename: `BRANCH_SLUG-devil-review-N.md`, where `N` is the round number from step 5
-- Example: `PROJ-4426-auth-refactor-devil-review-1.md`
+- Build `TIMESTAMP` from the local time when the report is written: `date +%Y%m%d_%H%M`
+- Generate filename: `TIMESTAMP-BRANCH_SLUG-devil-review-N.md`, where `N` is the round number from step 5. The timestamp prefix is required
+- Example: `20261205_1205-PROJ-4426-auth-refactor-devil-review-1.md`
 - Save full review to file:
   - Include review findings, each with its concrete recommended fix written inline immediately after the problem is described
   - Include severity levels
@@ -133,9 +134,9 @@ This step only applies if the code under review is a shared library/package that
 
 ## Example Output Location
 ```
-temp/code-review/PROJ-4426-auth-refactor-devil-review-1.md
-temp/code-review/PROJ-4426-auth-refactor-devil-review-2.md
-temp/code-review/no-ticket-main-devil-review-1.md
+temp/code-review/20261205_1205-PROJ-4426-auth-refactor-devil-review-1.md
+temp/code-review/20261206_0930-PROJ-4426-auth-refactor-devil-review-2.md
+temp/code-review/20261206_1415-no-ticket-main-devil-review-1.md
 ```
 
 ## Output Format

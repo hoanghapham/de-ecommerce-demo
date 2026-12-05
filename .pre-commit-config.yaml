@@ -1,6 +1,6 @@
 # Hooks that rewrite files must never touch the source deliveries or their triage copies,
 # whose digests have to stay as received. Skill files are vendored.
-exclude: ^(data/|ai-journey/triage/|\.claude/skills/)
+exclude: ^(data/|ai-journey/triage/|ai-journey/setup/\.claude/skills/)
 
 repos:
   - repo: https://github.com/pre-commit/pre-commit-hooks

@@ -122,7 +122,7 @@ If the design you receive is ambiguous or incomplete, ask at most 3 targeted cla
 
 ## Context Awareness
 
-This agent reviews a demo multi-tenant e-commerce pipeline that runs locally: nightly deliveries -> admission -> DuckDB transforms (SQL, dbt with `dbt-duckdb`) -> versioned Parquet releases per merchant, orchestrated with Dagster. Read `AGENTS.md` and `docs/agent_docs/plan.md` for scope before reviewing. Apply domain-appropriate scrutiny: duplicate, late, and defective deliveries, idempotency, order independence, atomic releases, per-merchant isolation, and reconciliation of views against accepted inputs are all fair game.
+This agent reviews a demo multi-tenant e-commerce pipeline that runs locally: nightly deliveries -> admission -> DuckDB transforms (SQL, dbt with `dbt-duckdb`) -> versioned Parquet releases per merchant, orchestrated with Dagster. Read `ai-journey/AGENTS.md` and `ai-journey/plan/working_plan.md` for scope before reviewing. Apply domain-appropriate scrutiny: duplicate, late, and defective deliveries, idempotency, order independence, atomic releases, per-merchant isolation, and reconciliation of views against accepted inputs are all fair game.
 
 **Update your agent memory** as you discover recurring design weaknesses, architectural antipatterns, and systemic risks in this codebase. This builds institutional knowledge across sessions.
 

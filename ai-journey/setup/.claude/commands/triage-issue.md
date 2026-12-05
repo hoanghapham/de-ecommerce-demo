@@ -36,20 +36,20 @@ If you cannot start a subagent, do the steps yourself, with the same two stops.
 
 ## Part 1: collect, classify, reproduce, hypothesize
 
-1. **Name the case** `<merchant_id>-<batch_id>` for a delivery, otherwise `<yyyymmdd>-<short-slug>`. If that folder already has a `report.md` or `hypotheses.md`, add the suffix `-2`, `-3` and so on. Existing evidence files may be copied from, never overwritten.
+1. **Name the case** `<merchant_id>-<batch_id>` for a delivery, otherwise `<yyyymmdd>-<short-slug>`. If that folder already has a `main.md`, add the suffix `-2`, `-3` and so on. Existing evidence files may be copied from, never overwritten.
 2. **Record the state of the source data** in the case folder:
    `find data/deliveries -type f ! -name .DS_Store -print0 | sort -z | xargs -0 shasum -a 256 > ai-journey/triage/<case>/deliveries_before.sha256`
-3. **Collect** copies of what the issue points to: delivery files, `decision.json` or the check result, and the log lines of the failing run. Save the issue text as `issue.md`. List anything you could not find.
+3. **Collect** copies of what the issue points to: delivery files, `decision.json` or the check result, and the log lines of the failing run. Start `main.md` with the issue text, word for word, under "Issue". List anything you could not find.
 4. **Classify** the fault as delivery data, admission code, load or transform, release, or environment. Say what points there. It may change later.
-5. **Reproduce** the failure on the copies. If it does not reproduce, say so and return without hypotheses.
-6. **Generate hypotheses** before testing any of them. Write `hypotheses.md` with at least three where the evidence allows, covering more than one fault class. For each give:
+5. **Reproduce** the failure on the copies. Put the commands and output in `appendix.md` under "Reproduction", and the result with a link to it in `main.md`. If it does not reproduce, say so and return without hypotheses.
+6. **Generate hypotheses** before testing any of them. Write them in `main.md` under "Hypotheses", at least three where the evidence allows, covering more than one fault class. For each give:
    - the suspected cause
    - why the evidence makes it plausible
    - what you would expect to see if it is true
    - a test that could disprove it
    - your ranking and why
 
-   You may look at the data to form hypotheses, but do not run their tests yet.
+   You may look at the data to form hypotheses, but do not run their tests yet. Put the commands and output behind your observations in `appendix.md`.
 7. **Return** the case folder path, classification, reproduction result and the full hypotheses, and ask:
    - Which hypotheses do you find likely or unlikely?
    - Is a cause missing?
@@ -57,14 +57,16 @@ If you cannot start a subagent, do the steps yourself, with the same two stops.
 
 ## Part 2: test, conclude, propose
 
-1. **Record the user's opinion** word for word in `hypotheses.md`, under "User opinion". Add any hypothesis they raised. Their opinion changes what you test first, not what counts as proof. If the evidence contradicts it, say so.
+1. **Record the user's opinion** word for word in `main.md`, under "User opinion". Add any hypothesis they raised. Their opinion changes what you test first, not what counts as proof. If the evidence contradicts it, say so.
 2. **Test** the hypotheses. Compare with neighbouring deliveries or runs where useful. For a digest mismatch, try candidate edits on a scratch copy and see whether any restores the manifest's hash. Mark each hypothesis *confirmed*, *rejected* or *open*.
 3. **Check the source data is unchanged.** Repeat the hash command into `deliveries_after.sha256` and `diff` the two files. Report any difference first.
-4. **Write `report.md`** in the case folder:
+4. **Complete the report** in the case folder. `main.md` holds the issue, reasoning and conclusion, in this order after "Issue":
    - **Summary:** what failed and its effect on releases
-   - **Evidence:** commands and output
-   - **Hypotheses:** the result of each test, and how the user's opinion was used
+   - **Classification** and **Reproduction:** the result, in short
+   - **Hypotheses:** as written in Part 1, the user's opinion, the result of each test, and how the opinion was used
    - **Cause:** marked *proven*, *likely* or *unknown*
    - **Proposed fix:** the change, who acts (merchant or us), risk, and how to confirm it worked. For a code defect, describe a regression test that fails before the fix and passes after. A repaired copy of a delivery is evidence only and is never fed back into the pipeline.
    - **Not checked:** what remains unverified
-5. **Return** the cause, its confidence, the proposed fix and the report path. Then stop. Applying the fix, adding the test and writing `review.md` are left to the user.
+
+   `appendix.md` holds the commands and their output: reproduction, evidence for each test, and observations. `main.md` and `appendix.md` link to each other.
+5. **Return** the cause, its confidence, the proposed fix and the path of `main.md`. Then stop. Applying the fix, adding the test and writing `review.md` are left to the user.
