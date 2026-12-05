@@ -3,6 +3,11 @@ version: 2
 # Keys, measures and merchant isolation of the three views
 models:
   - name: resolved_order_lines
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          name: resolved_order_lines_one_row_per_line
+          arguments:
+            combination_of_columns: [merchant_id, order_id, line_no]
     columns:
       - name: is_known_article
         description: False when the sku is missing from the articles snapshot of the line's own delivery

@@ -4,7 +4,7 @@
 
 select *
 from {{ model }}
-anti join {{ to }} using (delivery_id, {{ column_name }})
+anti join {{ to }} using (merchant_id, delivery_id, {{ column_name }})
 where {{ column_name }} is not null
 
 {% endtest %}
