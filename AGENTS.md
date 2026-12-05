@@ -13,7 +13,7 @@ Demo multi-tenant e-commerce pipeline in Dagster: nightly deliveries -> admissio
 
 - `src/de_ecommerce_demo/defs/`: Dagster definitions
 - `src/de_ecommerce_demo/utils.py`: admission helpers
-- `dagster_home/dagster.yaml`: Dagster instance config with the release pool limit
+- `dagster_home/dagster.yaml`: Dagster instance config with the limit of one queued run per merchant
 - `scripts/`: the all-merchants run and the idempotency proof
 - `dbt/`: dbt project with the view models and quality checks
 - `data/merchants.json`: the merchants
@@ -31,7 +31,7 @@ Demo multi-tenant e-commerce pipeline in Dagster: nightly deliveries -> admissio
 - Run UI: `uv run dg dev`
 - Run phase checks: `uv run pytest`
 - Run the idempotency proof: `uv run python scripts/prove_idempotency.py`
-- Keep run history and release one at a time: `export DAGSTER_HOME=$PWD/dagster_home`
+- Keep run history and apply the run limit per merchant: `export DAGSTER_HOME=$PWD/dagster_home`
 
 ## Rules
 

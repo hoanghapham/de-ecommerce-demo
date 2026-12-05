@@ -235,7 +235,7 @@ Publish steps, per merchant, only after both quality checks pass:
 - [x] Write `LATEST.tmp`, then `os.replace` it onto `LATEST`
 - [x] Never modify or overwrite a published version. Consumers read `LATEST` once, then only that folder
 - [x] Publish nothing while the merchant has a rejected delivery, duplicates excluded: fail the release step with the merchant, the delivery ids, their reasons and the path of their records. The earlier steps still run, and `LATEST` stays unchanged. A failed `error` check blocks as before; warnings do not block
-- [x] Stop two runs racing on the version number or `LATEST` with a Dagster concurrency pool: assign the release asset to pool `release` and set `concurrency.pools.default_limit: 1` in the `dagster.yaml` used through `DAGSTER_HOME`. Releases then run one at a time across all merchants. Keep temporary folder cleanup, version numbering and the `LATEST` swap inside the release asset
+- [x] Stop two runs of a merchant racing on its folders, the version number or `LATEST`: limit queued runs to one per partition (`concurrency.runs.tag_concurrency_limits` on `dagster/partition`) in the `dagster.yaml` used through `DAGSTER_HOME`. Merchants release in parallel. Runs that bypass the queue are not covered. Keep temporary folder cleanup, version numbering and the `LATEST` swap inside the release asset
 - [x] On failure, leave `LATEST` untouched. At the start of the next run, remove that merchant's leftover `.tmp-*` folders
 
 Done when: a first run publishes version 1 for each merchant with `LATEST` pointing to version 1. A second run publishes nothing.

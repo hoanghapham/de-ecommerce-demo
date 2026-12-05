@@ -1,5 +1,9 @@
 # Instance configuration. Use it with: export DAGSTER_HOME=$PWD/dagster_home
 concurrency:
-  pools:
-    # releases run one at a time, across all merchants
-    default_limit: 1
+  runs:
+    tag_concurrency_limits:
+      # one queued run per merchant at a time, so that two runs cannot race on a merchant's folders
+      - key: "dagster/partition"
+        value:
+          applyLimitPerUniqueValue: true
+        limit: 1

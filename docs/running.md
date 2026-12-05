@@ -40,7 +40,7 @@ A new version is published when the accepted deliveries, the missing sequences o
 
 ## Run one merchant, and the UI
 
-Set `DAGSTER_HOME` so that runs are kept and releases run one at a time:
+Set `DAGSTER_HOME` so that runs are kept and the UI runs each merchant at most once at a time:
 
 ```sh
 export DAGSTER_HOME=$PWD/dagster_home
@@ -51,6 +51,8 @@ uv run dg dev
 `dg dev` prints the address of the UI, usually <http://localhost:3000>. Its **Runs** page lists the runs, including those of `run_pipeline.py`, which uses `dagster_home/` unless `DAGSTER_HOME` is set.
 
 Always run all assets of a merchant together: the later steps read the database that `load` writes in the same run.
+
+Runs of different merchants launched from the UI run in parallel. A second run of the same merchant waits in the queue. This limit covers queued runs only: do not run `run_pipeline.py` or `dg launch` twice at the same time for one merchant.
 
 ## Quality checks
 
@@ -76,18 +78,6 @@ uv run python scripts/prove_idempotency.py
 It prints a `PASS` or `FAIL` line per proof and exits non-zero if any fails. It works only under `data/work/proof/`, runs the pipeline many times in parallel and takes under 2 minutes on a 10-core laptop.
 
 ## Troubleshooting
-
-**A release waits and never starts.** A run that was killed during its release leaves the `release` pool slot taken. Make sure no run is active, then free the slots:
-
-```sh
-DAGSTER_HOME=$PWD/dagster_home uv run python -c "
-import dagster as dg
-with dg.DagsterInstance.get() as instance:
-    storage = instance.event_log_storage
-    for run_id in storage.get_concurrency_run_ids():
-        storage.free_concurrency_slots_for_run(run_id)
-"
-```
 
 **Finding the log of a run.** Use the UI, or search the plain-text step logs of the runs kept in `dagster_home/`:
 

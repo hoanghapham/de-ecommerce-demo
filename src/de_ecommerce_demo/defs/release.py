@@ -199,8 +199,6 @@ def publish_merchant(
     kinds={"parquet"},
     ins={"admitted": dg.AssetIn(admission.key)},
     deps=[dg.AssetKey(view) for view in VIEWS],
-    # one release at a time, so that two runs cannot race on the version number or LATEST
-    pool=STEP,
 )
 def release(context: dg.AssetExecutionContext, data_root: DataRoot, admitted: AdmissionResult) -> dg.MaterializeResult:
     """The merchant's published views as a versioned folder of Parquet files"""

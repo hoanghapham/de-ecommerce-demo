@@ -209,3 +209,7 @@ Compared with `v2`, `v3` counts 38 more orders and 10,503.59 more net revenue ov
 At the user's request, a merchant with a rejected delivery now fails at the release step and publishes nothing; the reason lists every rejected delivery. This replaces the earlier decision that a rejection does not block. Duplicates stay exempt, as a duplicate must change nothing. Warnings still do not block. Admission, load, checks and views run as before.
 
 On the delivered data `m-1002` publishes nothing, and `scripts/run_pipeline.py` exits non-zero. It stays blocked as long as its rejected deliveries are in `data/deliveries/`. The idempotency proof and the tests expect this; the failure injection proofs moved from `m-1002` to `m-1001`. `PIPELINE_VERSION` was not raised, as the content of a publishable release does not change.
+
+## 2026-12-05: merchants release in parallel
+
+At the user's request, the `release` pool was removed, so that writes of different merchants run in parallel. `dagster_home/dagster.yaml` instead limits queued runs to one per merchant. This replaces the pool decisions above, including the stuck pool slot limitation. `run_pipeline.py` still runs the merchants one after another. Runs that bypass the queue (`run_pipeline.py`, `dg launch`, `execute_in_process`) are not limited. `PIPELINE_VERSION` was not raised, as releases do not change.
