@@ -24,7 +24,7 @@ from de_ecommerce_demo.defs.load import load
 from de_ecommerce_demo.defs.views import EXCEPTIONS_FILE, views
 from de_ecommerce_demo.project import DBT_PROJECT_DIR, DUCKDB_FILE, ensure_dbt_manifest, merchants_partitions
 from de_ecommerce_demo.utils import read_json
-from tests.helpers import copy_deliveries, digest_files, run_assets, run_every_merchant
+from tests.helpers import copy_admissible_deliveries, digest_files, run_assets, run_every_merchant
 
 VIEW_NAMES = ("daily_revenue", "article_performance", "stock_on_hand")
 VIEW_TESTS = {
@@ -44,7 +44,11 @@ run_pipeline = partial(run_assets, [admission, load, input_checks, views, after_
 
 def view_checks(result: dg.ExecuteInProcessResult) -> dict[str, dg.AssetCheckEvaluation]:
     """The checks on the views of a run, by name"""
-    return {check.check_name: check for check in result.get_asset_check_evaluations() if check.asset_key != load.key}
+    return {
+        check.check_name: check
+        for check in result.get_asset_check_evaluations()
+        if check.asset_key not in (admission.key, load.key)
+    }
 
 
 def reached_release(result: dg.ExecuteInProcessResult) -> bool:
@@ -61,8 +65,8 @@ def copy_dbt_project(folder: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
 
 @pytest.fixture(scope="module")
 def pipeline(tmp_path_factory: pytest.TempPathFactory):
-    """Run every merchant over the delivered data once"""
-    data_root = copy_deliveries(tmp_path_factory.mktemp("views") / "data")
+    """Run every merchant once over the delivered data, without the deliveries that block admission"""
+    data_root = copy_admissible_deliveries(tmp_path_factory.mktemp("views") / "data")
     return data_root, run_every_merchant(run_pipeline, data_root)
 
 
@@ -201,7 +205,7 @@ def test_altered_view_fails_the_run_with_keys(tmp_path, monkeypatch, model, orig
     assert original in sql
     sql_path.write_text(sql.replace(original, altered))
 
-    result, messages = run_pipeline(copy_deliveries(tmp_path / "data"), "m-1002")
+    result, messages = run_pipeline(copy_admissible_deliveries(tmp_path / "data"), "m-1002")
 
     failure = view_checks(result)[check]
     assert failure.severity == dg.AssetCheckSeverity.ERROR
@@ -216,7 +220,7 @@ def test_too_many_unknown_articles_stop_the_run_after_the_exceptions_file(tmp_pa
     project = copy_dbt_project(tmp_path / "dbt", monkeypatch)
     settings = project / "dbt_project.yml"
     settings.write_text(settings.read_text().replace("unknown_sku_error_share: 0.01", "unknown_sku_error_share: 0.001"))
-    data_root = copy_deliveries(tmp_path / "data")
+    data_root = copy_admissible_deliveries(tmp_path / "data")
 
     # the delivered unknown line is 0.54% of the lines of m-1003
     result, _ = run_pipeline(data_root, "m-1003")

@@ -139,21 +139,6 @@ def publish_merchant(
         failure = f"{subject} has no database: run the whole pipeline in one run"
         raise dg.Failure(description=failure, metadata={"merchant_id": merchant_id, "step": STEP})
 
-    # Duplicates are not listed in admitted.rejected, so they do not block
-    if admitted.rejected:
-        reasons = "; ".join(f"{d['delivery_id']}: {', '.join(d['reasons'])}" for d in admitted.rejected)
-        failure = f"{subject} blocked by rejected deliveries, see data/rejected/{merchant_id}/: {reasons}"
-        context.log.error(failure)
-        raise dg.Failure(
-            description=failure,
-            metadata={
-                "merchant_id": merchant_id,
-                "step": STEP,
-                "check": "no_rejected_deliveries",
-                "offending_keys": ", ".join(d["delivery_id"] for d in admitted.rejected),
-            },
-        )
-
     merchant_dir = data_root / "released" / merchant_id
     merchant_dir.mkdir(parents=True, exist_ok=True)
 

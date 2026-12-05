@@ -225,3 +225,13 @@ A run from empty output with an empty `DAGSTER_HOME` took 15.2 s on a 10-core la
 At the user's request, applied the quick wins of a clean-code review: renamed `generate_merchant_delivery_decicions` to `decide_merchant_deliveries` and `parse_dbt_project` to `ensure_dbt_manifest`; shared `ALERT_PREFIX`, `UNFINISHED_PREFIX`, `STEP`, `DUCKDB_FILE` and `MANIFEST_NAME`; fixed comments and added type hints; removed the unused `registry_modules` entry and the `F401` and `D400` ignores from `pyproject.toml`. The column descriptions of `resolved_order_lines` moved from the model header to `views.yml`. `PIPELINE_VERSION` was not raised, as releases do not change. At the user's request, `reproduce.py` and `redelivery.py` under `ai-journey/triage/m-1002-B007/work/` use the new name too.
 
 `uv run pytest` passed (47 tests), definitions load and the five idempotency proofs passed.
+
+## 2026-12-05: rejected deliveries fail the run at admission
+
+At the user's request, so that a run fails at the step where the problem is found, `admission` has a blocking asset check, `no_rejected_deliveries`. It fails after every delivery has been examined, copied and logged, and no later step runs. This replaces the decision above that the earlier steps still run. Duplicates and missing sequences do not fail it.
+
+The condition in `release` was removed. A failed admission still stores its output, so a run of the later steps without `admission` could publish a merchant with rejected deliveries. At the user's request, no safeguard is kept for this unlikely manual run; `docs/running.md` says to run all assets together.
+
+A merchant with a rejection gets no load, input checks or views, so other problems in its accepted deliveries show only after the rejections are resolved. Tests of the later steps use a copy of the data without the two rejected deliveries of `m-1002`. `PIPELINE_VERSION` was not raised, as releases do not change.
+
+`uv run pytest` passed (50 tests), definitions load and the five idempotency proofs passed. `scripts/run_pipeline.py` showed `m-1002` failed at `admission` and `m-1001` and `m-1003` unchanged.

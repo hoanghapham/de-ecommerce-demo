@@ -91,15 +91,13 @@ def test_first_run_publishes_version_1(first_releases, merchant_id):
     assert not (data_root / "work" / merchant_id / runs[merchant_id].run_id).exists()
 
 
-def test_rejected_deliveries_block_the_release(first_releases):
-    """A merchant with rejected deliveries fails at the release, with every reason, and publishes nothing"""
+def test_rejected_deliveries_stop_the_run_after_admission(first_releases):
+    """A merchant with rejected deliveries runs nothing after admission and publishes nothing"""
     data_root, runs = first_releases
     result = runs[BLOCKED_MERCHANT]
     assert not result.success
-    [failure] = [event.step_failure_data for event in result.all_events if event.is_step_failure]
-    description = failure.user_failure_data.description
-    assert "d-20261007T234200Z: orders.csv sha256 mismatch" in description
-    assert "d-20261010T024200Z: manifest claims merchant m-1003" in description
+    assert [event.step_key for event in result.all_events if event.is_step_failure] == ["admission"]
+    assert not result.asset_materializations_for_node("load")
     assert not released_dir(data_root, BLOCKED_MERCHANT).exists()
 
 

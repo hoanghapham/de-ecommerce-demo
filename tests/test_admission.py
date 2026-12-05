@@ -28,6 +28,8 @@ TRIAGE_DIR = PROJECT_ROOT / "ai-journey" / "triage" / "m-1002-B007"
 class MerchantRun:
     """What the tests read from the admission run of one merchant"""
 
+    succeeded: bool
+    rejection_check: dg.AssetCheckEvaluation
     admitted_ids: list[str]
     missing_sequences: list[int]
     alerts: list[str]
@@ -62,10 +64,14 @@ def run_admission(data_root: Path, merchant_id: str) -> MerchantRun:
             partition_key=merchant_id,
             resources={"data_root": DataRoot(path=str(data_root))},
             instance=instance,
+            raise_on_error=False,
         )
         messages = [entry.user_message for entry in instance.all_logs(result.run_id)]
     metadata = result.asset_materializations_for_node("admission")[0].metadata
+    [rejection_check] = result.get_asset_check_evaluations()
     return MerchantRun(
+        succeeded=result.success,
+        rejection_check=rejection_check,
         admitted_ids=result.output_for_node("admission").delivery_ids,
         missing_sequences=metadata["missing_sequences"].value,
         alerts=[message for message in messages if message.startswith(ALERT_PREFIX)],
@@ -143,3 +149,19 @@ def test_reports_sequence_gaps(outcome):
     """A missing sequence number is reported for its merchant"""
     gaps = {merchant: run.missing_sequences for merchant, run in outcome.runs.items()}
     assert gaps == {"m-1001": [], "m-1002": [7], "m-1003": []}
+
+
+def test_rejections_fail_admission_with_every_reason(outcome):
+    """A merchant with rejected deliveries fails at admission, with every reason"""
+    run = outcome.runs["m-1002"]
+    assert not run.succeeded
+    assert not run.rejection_check.passed
+    assert f"{DIGEST_MISMATCH[1]}: orders.csv sha256 mismatch" in run.rejection_check.description
+    assert f"{WRONG_MERCHANT[1]}: manifest claims merchant m-1003" in run.rejection_check.description
+
+
+@pytest.mark.parametrize("merchant_id", ["m-1001", "m-1003"])
+def test_a_duplicate_does_not_fail_admission(outcome, merchant_id):
+    """A merchant without rejections, or with only a duplicate, passes admission"""
+    assert outcome.runs[merchant_id].succeeded
+    assert outcome.runs[merchant_id].rejection_check.passed

@@ -15,7 +15,13 @@ from de_ecommerce_demo.defs.input_checks import TESTS, input_checks, run_dbt_tes
 from de_ecommerce_demo.defs.load import load
 from de_ecommerce_demo.defs.resources import DataRoot
 from de_ecommerce_demo.project import merchants_partitions, staging_schema
-from tests.helpers import copy_deliveries, edit_delivery_file, replace_in_first_row, run_assets, run_every_merchant
+from tests.helpers import (
+    copy_admissible_deliveries,
+    edit_delivery_file,
+    replace_in_first_row,
+    run_assets,
+    run_every_merchant,
+)
 
 SEEDED_MERCHANT = "m-1002"
 FIRST_DELIVERY = "d-20261001T233900Z"
@@ -42,8 +48,8 @@ def was_materialized(result: dg.ExecuteInProcessResult, asset: dg.AssetsDefiniti
 
 @pytest.fixture(scope="module")
 def clean_runs(tmp_path_factory: pytest.TempPathFactory):
-    """Run every merchant over the delivered data once"""
-    data_root = copy_deliveries(tmp_path_factory.mktemp("clean") / "data")
+    """Run every merchant once over the delivered data, without the deliveries that block admission"""
+    data_root = copy_admissible_deliveries(tmp_path_factory.mktemp("clean") / "data")
     return {merchant: result for merchant, (result, _) in run_every_merchant(run_pipeline, data_root).items()}
 
 
@@ -51,7 +57,7 @@ def clean_runs(tmp_path_factory: pytest.TempPathFactory):
 def test_every_check_runs_and_nothing_is_blocked(clean_runs, merchant_id):
     """On the delivered data every input check runs and none blocks"""
     result = clean_runs[merchant_id]
-    assert len(result.get_asset_check_evaluations()) == len(TESTS)
+    assert len([check for check in result.get_asset_check_evaluations() if check.asset_key == load.key]) == len(TESTS)
     assert was_materialized(result, after_input_checks)
 
 
@@ -112,7 +118,7 @@ def seed_duplicate_order_line(merchant_dir: Path) -> None:
 )
 def test_seeded_defect_fails_with_keys_and_blocks_only_that_merchant(tmp_path, seed, check, offending_column):
     """A seeded defect fails its check with the offending rows, and blocks its merchant only"""
-    data_root = copy_deliveries(tmp_path / "data")
+    data_root = copy_admissible_deliveries(tmp_path / "data")
     seed(data_root / "deliveries" / SEEDED_MERCHANT)
 
     seeded, messages = run_pipeline(data_root, SEEDED_MERCHANT)
@@ -128,7 +134,7 @@ def test_seeded_defect_fails_with_keys_and_blocks_only_that_merchant(tmp_path, s
 
 def test_completeness_catches_a_row_lost_in_loading(tmp_path):
     """A row missing from a loaded table fails completeness"""
-    data_root = copy_deliveries(tmp_path / "data")
+    data_root = copy_admissible_deliveries(tmp_path / "data")
     with dg.DagsterInstance.ephemeral() as instance:
         result = dg.materialize(
             [admission, load],

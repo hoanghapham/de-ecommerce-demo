@@ -22,6 +22,7 @@ from de_ecommerce_demo.utils import (
 STEP = "admission"
 ALERT_PREFIX = "[ALERT] "
 DECISION_FILE = "decision.json"
+REJECTION_CHECK = "no_rejected_deliveries"
 MAX_RETRIES = 3
 SECONDS_BETWEEN_RETRIES = 2
 
@@ -120,6 +121,29 @@ def log_decision(
         context.log.error(f"{ALERT_PREFIX}{subject} rejected: {reasons}. Record: {decision_record_path}")
 
 
+def check_rejections(context: dg.AssetExecutionContext, rejected: list[dict]) -> dg.AssetCheckResult:
+    """Fail if the merchant has a rejected delivery other than a duplicate, which stops the run after admission"""
+    merchant_id = context.partition_key
+    subject = f"merchant={merchant_id} step={STEP} check={REJECTION_CHECK}"
+    metadata = {"merchant_id": merchant_id, "step": STEP, "check": REJECTION_CHECK}
+    description = None
+    if rejected:
+        reasons = "; ".join(f"{d['delivery_id']}: {', '.join(d['reasons'])}" for d in rejected)
+        description = f"blocked by rejected deliveries, see data/rejected/{merchant_id}/: {reasons}"
+        context.log.error(f"{subject} fail: {description}")
+        metadata["failing_rows"] = len(rejected)
+        metadata["offending_keys"] = dg.MetadataValue.json([d["delivery_id"] for d in rejected])
+    else:
+        context.log.info(f"{subject} passed")
+    return dg.AssetCheckResult(
+        check_name=REJECTION_CHECK,
+        passed=not rejected,
+        severity=dg.AssetCheckSeverity.ERROR,
+        description=description,
+        metadata=metadata,
+    )
+
+
 def admit_merchant(context: dg.AssetExecutionContext, data_root: Path) -> dg.MaterializeResult:
     """Main logic for the "admission" asset"""
     merchant_id = context.partition_key
@@ -160,6 +184,7 @@ def admit_merchant(context: dg.AssetExecutionContext, data_root: Path) -> dg.Mat
     )
     return dg.MaterializeResult(
         value=result,
+        check_results=[check_rejections(context, result.rejected)],
         metadata={
             "admitted": len(admitted),
             "rejected": len(rejected),
@@ -171,11 +196,17 @@ def admit_merchant(context: dg.AssetExecutionContext, data_root: Path) -> dg.Mat
     )
 
 
-@dg.asset(partitions_def=merchants_partitions, group_name="admission", kinds={"python"})
-def admission(context: dg.AssetExecutionContext, data_root: DataRoot) -> dg.MaterializeResult[AdmissionResult]:
+@dg.asset(
+    partitions_def=merchants_partitions,
+    group_name="admission",
+    kinds={"python"},
+    check_specs=[dg.AssetCheckSpec(REJECTION_CHECK, asset="admission", blocking=True)],
+)
+def admission(context: dg.AssetExecutionContext, data_root: DataRoot):
     """The merchant's admitted deliveries, ordered by sequence, and the rejections.
 
-    Admitted deliveries are copied to staging, rejected ones to rejected with their reasons.
+    Admitted deliveries are copied to staging, rejected ones to rejected with their reasons. A rejection
+    other than a duplicate fails the check, and nothing downstream runs.
     """
     try:
         return admit_merchant(context, Path(data_root.path))

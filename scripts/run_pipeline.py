@@ -35,7 +35,9 @@ class MerchantReport:
 
 
 def describe_failed_check(check: dg.AssetCheckEvaluation) -> str:
-    """The name of a failed check and the first of its offending rows"""
+    """The name of a failed check, with its description or else the first of its offending rows"""
+    if check.description:
+        return f"check {check.check_name}: {check.description}"
     if "offending_keys" not in check.metadata:
         return f"check {check.check_name} could not run"
     rows = check.metadata["offending_keys"].value

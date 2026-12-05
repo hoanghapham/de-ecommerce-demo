@@ -63,11 +63,11 @@ def test_other_merchants_finish(run_with_a_defect):
     assert overview_row(run_with_a_defect.stdout, "m-1003") == ["ok"] * 5 + ["published", "v1"]
 
 
-def test_overview_shows_the_rejections_that_block_a_release(run_with_a_defect):
-    """The overview names the blocked release and the rejected deliveries with their reasons"""
+def test_overview_shows_the_rejections_that_fail_admission(run_with_a_defect):
+    """The overview names the failed admission and the rejected deliveries with their reasons"""
     output = run_with_a_defect.stdout
-    assert overview_row(output, BLOCKED_MERCHANT) == ["ok"] * 4 + ["FAILED", "none"]
-    [reason] = [line for line in output.splitlines() if line.startswith(f"  {BLOCKED_MERCHANT} step=release:")]
+    assert overview_row(output, BLOCKED_MERCHANT) == ["FAILED"] + ["not_run"] * 4 + ["none"]
+    [reason] = [line for line in output.splitlines() if line.startswith(f"  {BLOCKED_MERCHANT} step=admission:")]
     assert "d-20261007T234200Z: orders.csv sha256 mismatch" in reason
     assert "d-20261010T024200Z: manifest claims merchant m-1003" in reason
 

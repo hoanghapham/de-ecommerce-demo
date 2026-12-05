@@ -11,10 +11,20 @@ from de_ecommerce_demo.defs.resources import DataRoot
 from de_ecommerce_demo.project import DATA_ROOT, merchants_partitions
 from de_ecommerce_demo.utils import MANIFEST_NAME, file_digest
 
+BLOCKING_DELIVERIES = ("d-20261007T234200Z", "d-20261010T024200Z")  # of m-1002
+
 
 def copy_deliveries(data_root: Path) -> Path:
     """Copy the source deliveries into a data root, and return the data root"""
     shutil.copytree(DATA_ROOT / "deliveries", data_root / "deliveries")
+    return data_root
+
+
+def copy_admissible_deliveries(data_root: Path) -> Path:
+    """Copy the deliveries without those that block a merchant, so that every merchant gets past admission"""
+    copy_deliveries(data_root)
+    for delivery_id in BLOCKING_DELIVERIES:
+        shutil.rmtree(data_root / "deliveries" / "m-1002" / delivery_id)
     return data_root
 
 
