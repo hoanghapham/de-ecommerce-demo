@@ -1,0 +1,11 @@
+{
+  "merchant_id": "m-1002",
+  "delivery_id": "d-20261007T234200Z",
+  "batch_id": "m-1002-B007",
+  "sequence": 7,
+  "accepted": false,
+  "reasons": [
+    "orders.csv sha256 mismatch: manifest ae2279fed6d4cdffe1c9386364142a2cff4c29d26b152ad8c5a7daf0717780bb, file e8caf7409598f8f439d28cf77d22eb45cdc3ee15e4549aaa3c397f697a3f6628"
+  ],
+  "duplicate_of": null
+}

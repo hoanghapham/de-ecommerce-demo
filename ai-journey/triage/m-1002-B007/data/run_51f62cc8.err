@@ -1,0 +1,117 @@
+[32m2026-12-05 17:52:39 +0700[0m - dagster - [34mINFO[0m - __ASSET_JOB - 51f62cc8-c6f7-4bd0-8ff9-30f4e78d121a - admission - merchant=m-1002 step=admission delivery=d-20261001T233900Z batch_id=m-1002-B001 sequence=1 admitted
+[32m2026-12-05 17:52:39 +0700[0m - dagster - [34mINFO[0m - __ASSET_JOB - 51f62cc8-c6f7-4bd0-8ff9-30f4e78d121a - admission - merchant=m-1002 step=admission delivery=d-20261002T235100Z batch_id=m-1002-B002 sequence=2 admitted
+[32m2026-12-05 17:52:39 +0700[0m - dagster - [34mINFO[0m - __ASSET_JOB - 51f62cc8-c6f7-4bd0-8ff9-30f4e78d121a - admission - merchant=m-1002 step=admission delivery=d-20261003T233300Z batch_id=m-1002-B003 sequence=3 admitted
+[32m2026-12-05 17:52:39 +0700[0m - dagster - [34mINFO[0m - __ASSET_JOB - 51f62cc8-c6f7-4bd0-8ff9-30f4e78d121a - admission - merchant=m-1002 step=admission delivery=d-20261004T234200Z batch_id=m-1002-B004 sequence=4 admitted
+[32m2026-12-05 17:52:39 +0700[0m - dagster - [34mINFO[0m - __ASSET_JOB - 51f62cc8-c6f7-4bd0-8ff9-30f4e78d121a - admission - merchant=m-1002 step=admission delivery=d-20261005T233700Z batch_id=m-1002-B005 sequence=5 admitted
+[32m2026-12-05 17:52:39 +0700[0m - dagster - [34mINFO[0m - __ASSET_JOB - 51f62cc8-c6f7-4bd0-8ff9-30f4e78d121a - admission - merchant=m-1002 step=admission delivery=d-20261006T235300Z batch_id=m-1002-B006 sequence=6 admitted
+[32m2026-12-05 17:52:39 +0700[0m - dagster - [34mERROR[0m - [31m__ASSET_JOB - 51f62cc8-c6f7-4bd0-8ff9-30f4e78d121a - admission - [ALERT] merchant=m-1002 step=admission delivery=d-20261007T234200Z batch_id=m-1002-B007 sequence=7 rejected: orders.csv sha256 mismatch: manifest ae2279fed6d4cdffe1c9386364142a2cff4c29d26b152ad8c5a7daf0717780bb, file e8caf7409598f8f439d28cf77d22eb45cdc3ee15e4549aaa3c397f697a3f6628. Record: data/rejected/m-1002/d-20261007T234200Z/decision.json[0m
+[32m2026-12-05 17:52:39 +0700[0m - dagster - [34mINFO[0m - __ASSET_JOB - 51f62cc8-c6f7-4bd0-8ff9-30f4e78d121a - admission - merchant=m-1002 step=admission delivery=d-20261008T235100Z batch_id=m-1002-B008 sequence=8 admitted
+[32m2026-12-05 17:52:39 +0700[0m - dagster - [34mINFO[0m - __ASSET_JOB - 51f62cc8-c6f7-4bd0-8ff9-30f4e78d121a - admission - merchant=m-1002 step=admission delivery=d-20261009T234200Z batch_id=m-1002-B009 sequence=9 admitted
+[32m2026-12-05 17:52:39 +0700[0m - dagster - [34mERROR[0m - [31m__ASSET_JOB - 51f62cc8-c6f7-4bd0-8ff9-30f4e78d121a - admission - [ALERT] merchant=m-1002 step=admission delivery=d-20261010T024200Z batch_id=m-1002-B011 sequence=11 rejected: manifest claims merchant m-1003 inside the folder of m-1002. Record: data/rejected/m-1002/d-20261010T024200Z/decision.json[0m
+[32m2026-12-05 17:52:39 +0700[0m - dagster - [34mINFO[0m - __ASSET_JOB - 51f62cc8-c6f7-4bd0-8ff9-30f4e78d121a - admission - merchant=m-1002 step=admission delivery=d-20261010T233000Z batch_id=m-1002-B010 sequence=10 admitted
+[32m2026-12-05 17:52:39 +0700[0m - dagster - [34mWARNING[0m - __ASSET_JOB - 51f62cc8-c6f7-4bd0-8ff9-30f4e78d121a - admission - merchant=m-1002 step=admission check=sequence_gaps missing sequences: [7]
+[32m2026-12-05 17:52:39 +0700[0m - dagster - [34mINFO[0m - __ASSET_JOB - 51f62cc8-c6f7-4bd0-8ff9-30f4e78d121a - admission - merchant=m-1002 step=admission deliveries=11 admitted=9 rejected=2 duplicates=0
+[32m2026-12-05 17:52:39 +0700[0m - dagster - [34mINFO[0m - __ASSET_JOB - 51f62cc8-c6f7-4bd0-8ff9-30f4e78d121a - load - merchant=m-1002 step=load deliveries=9 loaded_rows={'orders': 145, 'order_lines': 295, 'articles': 108, 'stock_movements': 289}
+[32m2026-12-05 17:52:42 +0700[0m - dagster - [34mINFO[0m - __ASSET_JOB - 51f62cc8-c6f7-4bd0-8ff9-30f4e78d121a - input_checks - Copying `/Users/hoanghapham/Work/de-ecommerce-demo/dbt/target/partial_parse.msgpack` to `/Users/hoanghapham/Work/de-ecommerce-demo/data/work/m-1002/51f62cc8-c6f7-4bd0-8ff9-30f4e78d121a/dbt_target/partial_parse.msgpack` to take advantage of partial parsing.
+[32m2026-12-05 17:52:42 +0700[0m - dagster - [34mINFO[0m - __ASSET_JOB - 51f62cc8-c6f7-4bd0-8ff9-30f4e78d121a - input_checks - Running dbt command: `dbt test --indirect-selection cautious --vars {"merchant_schema": "staging_m_1002", "duckdb_path": "/Users/hoanghapham/Work/de-ecommerce-demo/data/work/m-1002/51f62cc8-c6f7-4bd0-8ff9-30f4e78d121a/pipeline.duckdb"} --select source:staging`.
+[32m2026-12-05 17:52:46 +0700[0m - dagster - [34mINFO[0m - __ASSET_JOB - 51f62cc8-c6f7-4bd0-8ff9-30f4e78d121a - input_checks - Finished dbt command: `dbt test --indirect-selection cautious --vars {"merchant_schema": "staging_m_1002", "duckdb_path": "/Users/hoanghapham/Work/de-ecommerce-demo/data/work/m-1002/51f62cc8-c6f7-4bd0-8ff9-30f4e78d121a/pipeline.duckdb"} --select source:staging`.
+[32m2026-12-05 17:52:46 +0700[0m - dagster - [34mINFO[0m - __ASSET_JOB - 51f62cc8-c6f7-4bd0-8ff9-30f4e78d121a - input_checks - merchant=m-1002 step=input_checks check=articles_delivery_id_not_null passed
+[32m2026-12-05 17:52:46 +0700[0m - dagster - [34mINFO[0m - __ASSET_JOB - 51f62cc8-c6f7-4bd0-8ff9-30f4e78d121a - input_checks - merchant=m-1002 step=input_checks check=articles_merchant_id_not_null passed
+[32m2026-12-05 17:52:46 +0700[0m - dagster - [34mINFO[0m - __ASSET_JOB - 51f62cc8-c6f7-4bd0-8ff9-30f4e78d121a - input_checks - merchant=m-1002 step=input_checks check=articles_sku_not_null passed
+[32m2026-12-05 17:52:46 +0700[0m - dagster - [34mINFO[0m - __ASSET_JOB - 51f62cc8-c6f7-4bd0-8ff9-30f4e78d121a - input_checks - merchant=m-1002 step=input_checks check=articles_unique_in_delivery passed
+[32m2026-12-05 17:52:46 +0700[0m - dagster - [34mINFO[0m - __ASSET_JOB - 51f62cc8-c6f7-4bd0-8ff9-30f4e78d121a - input_checks - merchant=m-1002 step=input_checks check=completeness_against_manifests passed
+[32m2026-12-05 17:52:46 +0700[0m - dagster - [34mINFO[0m - __ASSET_JOB - 51f62cc8-c6f7-4bd0-8ff9-30f4e78d121a - input_checks - merchant=m-1002 step=input_checks check=expected_columns_present passed
+[32m2026-12-05 17:52:46 +0700[0m - dagster - [34mINFO[0m - __ASSET_JOB - 51f62cc8-c6f7-4bd0-8ff9-30f4e78d121a - input_checks - merchant=m-1002 step=input_checks check=order_lines_delivery_id_not_null passed
+[32m2026-12-05 17:52:46 +0700[0m - dagster - [34mINFO[0m - __ASSET_JOB - 51f62cc8-c6f7-4bd0-8ff9-30f4e78d121a - input_checks - merchant=m-1002 step=input_checks check=order_lines_have_order passed
+[32m2026-12-05 17:52:46 +0700[0m - dagster - [34mINFO[0m - __ASSET_JOB - 51f62cc8-c6f7-4bd0-8ff9-30f4e78d121a - input_checks - merchant=m-1002 step=input_checks check=order_lines_known_sku passed
+[32m2026-12-05 17:52:46 +0700[0m - dagster - [34mINFO[0m - __ASSET_JOB - 51f62cc8-c6f7-4bd0-8ff9-30f4e78d121a - input_checks - merchant=m-1002 step=input_checks check=order_lines_line_no_not_null passed
+[32m2026-12-05 17:52:46 +0700[0m - dagster - [34mINFO[0m - __ASSET_JOB - 51f62cc8-c6f7-4bd0-8ff9-30f4e78d121a - input_checks - merchant=m-1002 step=input_checks check=order_lines_merchant_id_not_null passed
+[32m2026-12-05 17:52:46 +0700[0m - dagster - [34mINFO[0m - __ASSET_JOB - 51f62cc8-c6f7-4bd0-8ff9-30f4e78d121a - input_checks - merchant=m-1002 step=input_checks check=order_lines_order_id_not_null passed
+[32m2026-12-05 17:52:46 +0700[0m - dagster - [34mINFO[0m - __ASSET_JOB - 51f62cc8-c6f7-4bd0-8ff9-30f4e78d121a - input_checks - merchant=m-1002 step=input_checks check=order_lines_price_and_cost_known passed
+[32m2026-12-05 17:52:46 +0700[0m - dagster - [34mINFO[0m - __ASSET_JOB - 51f62cc8-c6f7-4bd0-8ff9-30f4e78d121a - input_checks - merchant=m-1002 step=input_checks check=order_lines_sku_not_null passed
+[32m2026-12-05 17:52:46 +0700[0m - dagster - [34mINFO[0m - __ASSET_JOB - 51f62cc8-c6f7-4bd0-8ff9-30f4e78d121a - input_checks - merchant=m-1002 step=input_checks check=order_lines_unique_in_delivery passed
+[32m2026-12-05 17:52:46 +0700[0m - dagster - [34mINFO[0m - __ASSET_JOB - 51f62cc8-c6f7-4bd0-8ff9-30f4e78d121a - input_checks - merchant=m-1002 step=input_checks check=orders_delivery_id_not_null passed
+[32m2026-12-05 17:52:46 +0700[0m - dagster - [34mINFO[0m - __ASSET_JOB - 51f62cc8-c6f7-4bd0-8ff9-30f4e78d121a - input_checks - merchant=m-1002 step=input_checks check=orders_merchant_id_not_null passed
+[32m2026-12-05 17:52:46 +0700[0m - dagster - [34mINFO[0m - __ASSET_JOB - 51f62cc8-c6f7-4bd0-8ff9-30f4e78d121a - input_checks - merchant=m-1002 step=input_checks check=orders_order_id_not_null passed
+[32m2026-12-05 17:52:46 +0700[0m - dagster - [34mINFO[0m - __ASSET_JOB - 51f62cc8-c6f7-4bd0-8ff9-30f4e78d121a - input_checks - merchant=m-1002 step=input_checks check=orders_status_accepted passed
+[32m2026-12-05 17:52:46 +0700[0m - dagster - [34mINFO[0m - __ASSET_JOB - 51f62cc8-c6f7-4bd0-8ff9-30f4e78d121a - input_checks - merchant=m-1002 step=input_checks check=orders_unique_in_delivery passed
+[32m2026-12-05 17:52:46 +0700[0m - dagster - [34mINFO[0m - __ASSET_JOB - 51f62cc8-c6f7-4bd0-8ff9-30f4e78d121a - input_checks - merchant=m-1002 step=input_checks check=stock_movements_delivery_id_not_null passed
+[32m2026-12-05 17:52:46 +0700[0m - dagster - [34mINFO[0m - __ASSET_JOB - 51f62cc8-c6f7-4bd0-8ff9-30f4e78d121a - input_checks - merchant=m-1002 step=input_checks check=stock_movements_have_order passed
+[32m2026-12-05 17:52:46 +0700[0m - dagster - [34mINFO[0m - __ASSET_JOB - 51f62cc8-c6f7-4bd0-8ff9-30f4e78d121a - input_checks - merchant=m-1002 step=input_checks check=stock_movements_known_sku passed
+[32m2026-12-05 17:52:46 +0700[0m - dagster - [34mINFO[0m - __ASSET_JOB - 51f62cc8-c6f7-4bd0-8ff9-30f4e78d121a - input_checks - merchant=m-1002 step=input_checks check=stock_movements_merchant_id_not_null passed
+[32m2026-12-05 17:52:46 +0700[0m - dagster - [34mINFO[0m - __ASSET_JOB - 51f62cc8-c6f7-4bd0-8ff9-30f4e78d121a - input_checks - merchant=m-1002 step=input_checks check=stock_movements_movement_id_not_null passed
+[32m2026-12-05 17:52:46 +0700[0m - dagster - [34mINFO[0m - __ASSET_JOB - 51f62cc8-c6f7-4bd0-8ff9-30f4e78d121a - input_checks - merchant=m-1002 step=input_checks check=stock_movements_movement_id_unique_across_deliveries passed
+[32m2026-12-05 17:52:46 +0700[0m - dagster - [34mINFO[0m - __ASSET_JOB - 51f62cc8-c6f7-4bd0-8ff9-30f4e78d121a - input_checks - merchant=m-1002 step=input_checks check=stock_movements_reason_accepted passed
+[32m2026-12-05 17:52:46 +0700[0m - dagster - [34mINFO[0m - __ASSET_JOB - 51f62cc8-c6f7-4bd0-8ff9-30f4e78d121a - input_checks - merchant=m-1002 step=input_checks check=stock_movements_sku_not_null passed
+[32m2026-12-05 17:52:46 +0700[0m - dagster - [34mINFO[0m - __ASSET_JOB - 51f62cc8-c6f7-4bd0-8ff9-30f4e78d121a - input_checks - merchant=m-1002 step=input_checks check=stock_movements_unique_in_delivery passed
+[32m2026-12-05 17:52:46 +0700[0m - dagster - [34mINFO[0m - __ASSET_JOB - 51f62cc8-c6f7-4bd0-8ff9-30f4e78d121a - input_checks - merchant=m-1002 step=input_checks check=stock_movements_unknown_sku_share passed
+[32m2026-12-05 17:52:46 +0700[0m - dagster - [34mINFO[0m - __ASSET_JOB - 51f62cc8-c6f7-4bd0-8ff9-30f4e78d121a - views - A dbt subsetted execution is not being performed. Using the default dbt selection arguments `['--select', 'resource_type:model']`.
+[32m2026-12-05 17:52:46 +0700[0m - dagster - [34mINFO[0m - __ASSET_JOB - 51f62cc8-c6f7-4bd0-8ff9-30f4e78d121a - views - Running dbt command: `dbt build --vars {"merchant_id": "m-1002", "merchant_schema": "staging_m_1002", "duckdb_path": "/Users/hoanghapham/Work/de-ecommerce-demo/data/work/m-1002/51f62cc8-c6f7-4bd0-8ff9-30f4e78d121a/pipeline.duckdb"} --select resource_type:model`.
+[32m2026-12-05 17:52:50 +0700[0m - dagster - [34mINFO[0m - __ASSET_JOB - 51f62cc8-c6f7-4bd0-8ff9-30f4e78d121a - views - Finished dbt command: `dbt build --vars {"merchant_id": "m-1002", "merchant_schema": "staging_m_1002", "duckdb_path": "/Users/hoanghapham/Work/de-ecommerce-demo/data/work/m-1002/51f62cc8-c6f7-4bd0-8ff9-30f4e78d121a/pipeline.duckdb"} --select resource_type:model`.
+[32m2026-12-05 17:52:50 +0700[0m - dagster - [34mINFO[0m - __ASSET_JOB - 51f62cc8-c6f7-4bd0-8ff9-30f4e78d121a - views - merchant=m-1002 step=views check=lines_match_sale_movements passed
+[32m2026-12-05 17:52:50 +0700[0m - dagster - [34mINFO[0m - __ASSET_JOB - 51f62cc8-c6f7-4bd0-8ff9-30f4e78d121a - views - merchant=m-1002 step=views check=unknown_article_lines passed
+[32m2026-12-05 17:52:50 +0700[0m - dagster - [34mINFO[0m - __ASSET_JOB - 51f62cc8-c6f7-4bd0-8ff9-30f4e78d121a - views - merchant=m-1002 step=views check=unknown_article_share passed
+[32m2026-12-05 17:52:50 +0700[0m - dagster - [34mINFO[0m - __ASSET_JOB - 51f62cc8-c6f7-4bd0-8ff9-30f4e78d121a - views - merchant=m-1002 step=views check=stock_on_hand_matches_movements passed
+[32m2026-12-05 17:52:50 +0700[0m - dagster - [34mINFO[0m - __ASSET_JOB - 51f62cc8-c6f7-4bd0-8ff9-30f4e78d121a - views - merchant=m-1002 step=views check=stock_on_hand_merchant_id_not_null passed
+[32m2026-12-05 17:52:50 +0700[0m - dagster - [34mINFO[0m - __ASSET_JOB - 51f62cc8-c6f7-4bd0-8ff9-30f4e78d121a - views - merchant=m-1002 step=views check=stock_on_hand_one_row_per_sku passed
+[32m2026-12-05 17:52:50 +0700[0m - dagster - [34mINFO[0m - __ASSET_JOB - 51f62cc8-c6f7-4bd0-8ff9-30f4e78d121a - views - merchant=m-1002 step=views check=stock_on_hand_only_this_merchant passed
+[32m2026-12-05 17:52:50 +0700[0m - dagster - [34mINFO[0m - __ASSET_JOB - 51f62cc8-c6f7-4bd0-8ff9-30f4e78d121a - views - merchant=m-1002 step=views check=stock_on_hand_qty_on_hand_not_null passed
+[32m2026-12-05 17:52:50 +0700[0m - dagster - [34mINFO[0m - __ASSET_JOB - 51f62cc8-c6f7-4bd0-8ff9-30f4e78d121a - views - merchant=m-1002 step=views check=stock_on_hand_sku_not_null passed
+[32m2026-12-05 17:52:50 +0700[0m - dagster - [34mINFO[0m - __ASSET_JOB - 51f62cc8-c6f7-4bd0-8ff9-30f4e78d121a - views - merchant=m-1002 step=views check=article_performance_is_known_article_not_null passed
+[32m2026-12-05 17:52:50 +0700[0m - dagster - [34mINFO[0m - __ASSET_JOB - 51f62cc8-c6f7-4bd0-8ff9-30f4e78d121a - views - merchant=m-1002 step=views check=article_performance_merchant_id_not_null passed
+[32m2026-12-05 17:52:50 +0700[0m - dagster - [34mINFO[0m - __ASSET_JOB - 51f62cc8-c6f7-4bd0-8ff9-30f4e78d121a - views - merchant=m-1002 step=views check=article_performance_net_margin_not_null passed
+[32m2026-12-05 17:52:50 +0700[0m - dagster - [34mINFO[0m - __ASSET_JOB - 51f62cc8-c6f7-4bd0-8ff9-30f4e78d121a - views - merchant=m-1002 step=views check=article_performance_net_revenue_not_null passed
+[32m2026-12-05 17:52:50 +0700[0m - dagster - [34mINFO[0m - __ASSET_JOB - 51f62cc8-c6f7-4bd0-8ff9-30f4e78d121a - views - merchant=m-1002 step=views check=article_performance_one_row_per_sku passed
+[32m2026-12-05 17:52:50 +0700[0m - dagster - [34mINFO[0m - __ASSET_JOB - 51f62cc8-c6f7-4bd0-8ff9-30f4e78d121a - views - merchant=m-1002 step=views check=article_performance_only_this_merchant passed
+[32m2026-12-05 17:52:50 +0700[0m - dagster - [34mINFO[0m - __ASSET_JOB - 51f62cc8-c6f7-4bd0-8ff9-30f4e78d121a - views - merchant=m-1002 step=views check=article_performance_quantity_sold_not_null passed
+[32m2026-12-05 17:52:50 +0700[0m - dagster - [34mINFO[0m - __ASSET_JOB - 51f62cc8-c6f7-4bd0-8ff9-30f4e78d121a - views - merchant=m-1002 step=views check=article_performance_sku_not_null passed
+[32m2026-12-05 17:52:50 +0700[0m - dagster - [34mINFO[0m - __ASSET_JOB - 51f62cc8-c6f7-4bd0-8ff9-30f4e78d121a - views - merchant=m-1002 step=views check=quantity_sold_matches_deliveries passed
+[32m2026-12-05 17:52:50 +0700[0m - dagster - [34mINFO[0m - __ASSET_JOB - 51f62cc8-c6f7-4bd0-8ff9-30f4e78d121a - views - merchant=m-1002 step=views check=daily_revenue_merchant_id_not_null passed
+[32m2026-12-05 17:52:50 +0700[0m - dagster - [34mINFO[0m - __ASSET_JOB - 51f62cc8-c6f7-4bd0-8ff9-30f4e78d121a - views - merchant=m-1002 step=views check=daily_revenue_net_margin_not_null passed
+[32m2026-12-05 17:52:50 +0700[0m - dagster - [34mINFO[0m - __ASSET_JOB - 51f62cc8-c6f7-4bd0-8ff9-30f4e78d121a - views - merchant=m-1002 step=views check=daily_revenue_net_revenue_not_null passed
+[32m2026-12-05 17:52:50 +0700[0m - dagster - [34mINFO[0m - __ASSET_JOB - 51f62cc8-c6f7-4bd0-8ff9-30f4e78d121a - views - merchant=m-1002 step=views check=daily_revenue_one_row_per_order_date passed
+[32m2026-12-05 17:52:50 +0700[0m - dagster - [34mINFO[0m - __ASSET_JOB - 51f62cc8-c6f7-4bd0-8ff9-30f4e78d121a - views - merchant=m-1002 step=views check=daily_revenue_only_this_merchant passed
+[32m2026-12-05 17:52:50 +0700[0m - dagster - [34mINFO[0m - __ASSET_JOB - 51f62cc8-c6f7-4bd0-8ff9-30f4e78d121a - views - merchant=m-1002 step=views check=daily_revenue_order_count_not_null passed
+[32m2026-12-05 17:52:50 +0700[0m - dagster - [34mINFO[0m - __ASSET_JOB - 51f62cc8-c6f7-4bd0-8ff9-30f4e78d121a - views - merchant=m-1002 step=views check=daily_revenue_order_date_not_null passed
+[32m2026-12-05 17:52:50 +0700[0m - dagster - [34mINFO[0m - __ASSET_JOB - 51f62cc8-c6f7-4bd0-8ff9-30f4e78d121a - views - merchant=m-1002 step=views check=order_count_matches_deliveries passed
+[32m2026-12-05 17:52:50 +0700[0m - dagster - [34mINFO[0m - __ASSET_JOB - 51f62cc8-c6f7-4bd0-8ff9-30f4e78d121a - views - merchant=m-1002 step=views check=revenue_and_margin_match_deliveries passed
+[32m2026-12-05 17:52:50 +0700[0m - dagster - [34mINFO[0m - __ASSET_JOB - 51f62cc8-c6f7-4bd0-8ff9-30f4e78d121a - views - merchant=m-1002 step=views rows={'article_performance': 12, 'daily_revenue': 9, 'resolved_order_lines': 263, 'stock_on_hand': 12} unknown_article_lines=0
+[32m2026-12-05 17:52:50 +0700[0m - dagster - [34mERROR[0m - [31m__ASSET_JOB - 51f62cc8-c6f7-4bd0-8ff9-30f4e78d121a - release - merchant=m-1002 step=release blocked by rejected deliveries, see data/rejected/m-1002/: d-20261007T234200Z: orders.csv sha256 mismatch: manifest ae2279fed6d4cdffe1c9386364142a2cff4c29d26b152ad8c5a7daf0717780bb, file e8caf7409598f8f439d28cf77d22eb45cdc3ee15e4549aaa3c397f697a3f6628; d-20261010T024200Z: manifest claims merchant m-1003 inside the folder of m-1002[0m
+[32m2026-12-05 17:52:50 +0700[0m - dagster - [34mERROR[0m - [31m__ASSET_JOB - 51f62cc8-c6f7-4bd0-8ff9-30f4e78d121a - release - merchant=m-1002 step=release blocked by rejected deliveries, see data/rejected/m-1002/: d-20261007T234200Z: orders.csv sha256 mismatch: manifest ae2279fed6d4cdffe1c9386364142a2cff4c29d26b152ad8c5a7daf0717780bb, file e8caf7409598f8f439d28cf77d22eb45cdc3ee15e4549aaa3c397f697a3f6628; d-20261010T024200Z: manifest claims merchant m-1003 inside the folder of m-1002[0m
+[32m2026-12-05 17:52:50 +0700[0m - dagster - [34mERROR[0m - [31m__ASSET_JOB - 51f62cc8-c6f7-4bd0-8ff9-30f4e78d121a - 66017 - release - STEP_FAILURE - Execution of step "release" failed.
+
+dagster._core.definitions.events.Failure: merchant=m-1002 step=release blocked by rejected deliveries, see data/rejected/m-1002/: d-20261007T234200Z: orders.csv sha256 mismatch: manifest ae2279fed6d4cdffe1c9386364142a2cff4c29d26b152ad8c5a7daf0717780bb, file e8caf7409598f8f439d28cf77d22eb45cdc3ee15e4549aaa3c397f697a3f6628; d-20261010T024200Z: manifest claims merchant m-1003 inside the folder of m-1002
+
+Stack Trace:
+  File "/Users/hoanghapham/Work/de-ecommerce-demo/.venv/lib/python3.12/site-packages/dagster/_core/execution/plan/execute_plan.py", line 243, in dagster_event_sequence_for_step
+    yield from check.generator(step_events)
+  File "/Users/hoanghapham/Work/de-ecommerce-demo/.venv/lib/python3.12/site-packages/dagster/_core/execution/plan/execute_step.py", line 505, in core_dagster_event_sequence_for_step
+    for user_event in _step_output_error_checked_user_event_sequence(
+                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/hoanghapham/Work/de-ecommerce-demo/.venv/lib/python3.12/site-packages/dagster/_core/execution/plan/execute_step.py", line 184, in _step_output_error_checked_user_event_sequence
+    for user_event in user_event_sequence:
+                      ^^^^^^^^^^^^^^^^^^^
+  File "/Users/hoanghapham/Work/de-ecommerce-demo/.venv/lib/python3.12/site-packages/dagster/_core/execution/plan/execute_step.py", line 88, in _process_asset_results_to_events
+    for user_event in user_event_sequence:
+                      ^^^^^^^^^^^^^^^^^^^
+  File "/Users/hoanghapham/Work/de-ecommerce-demo/.venv/lib/python3.12/site-packages/dagster/_core/execution/plan/compute.py", line 188, in execute_core_compute
+    for step_output in _yield_compute_results(step_context, inputs, compute_fn, compute_context):
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/hoanghapham/Work/de-ecommerce-demo/.venv/lib/python3.12/site-packages/dagster/_core/execution/plan/compute.py", line 157, in _yield_compute_results
+    for event in iterate_with_context(
+                 ^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/hoanghapham/Work/de-ecommerce-demo/.venv/lib/python3.12/site-packages/dagster/_utils/__init__.py", line 394, in iterate_with_context
+    next_output = next(iterator)
+                  ^^^^^^^^^^^^^^
+  File "/Users/hoanghapham/Work/de-ecommerce-demo/.venv/lib/python3.12/site-packages/dagster/_core/execution/plan/compute_generator.py", line 136, in _coerce_op_compute_fn_to_iterator
+    result = invoke_compute_fn(
+             ^^^^^^^^^^^^^^^^^^
+  File "/Users/hoanghapham/Work/de-ecommerce-demo/.venv/lib/python3.12/site-packages/dagster/_core/execution/plan/compute_generator.py", line 116, in invoke_compute_fn
+    return fn(context, **args_to_pass) if context_arg_provided else fn(**args_to_pass)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/hoanghapham/Work/de-ecommerce-demo/src/de_ecommerce_demo/defs/release.py", line 206, in release
+    return publish_merchant(context, Path(data_root.path), admitted)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/hoanghapham/Work/de-ecommerce-demo/src/de_ecommerce_demo/defs/release.py", line 146, in publish_merchant
+    raise dg.Failure(
+[0m
