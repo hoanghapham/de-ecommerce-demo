@@ -7,12 +7,14 @@ Demo multi-tenant e-commerce pipeline in Dagster: nightly deliveries -> admissio
 - `docs/plan.md`: scope, phases, data description, progress checkboxes
 - `docs/docs_agent/policies.md`: autonomy rules
 - `docs/takehome_instructions.md`: original requirements
+- `docs/running.md`: install and run instructions
 
 ## Layout
 
 - `src/de_ecommerce_demo/defs/`: Dagster definitions
 - `src/de_ecommerce_demo/utils.py`: admission helpers
 - `dagster_home/dagster.yaml`: Dagster instance config with the release pool limit
+- `scripts/`: the all-merchants run and the idempotency proof
 - `dbt/`: dbt project with the view models and quality checks
 - `data/merchants.json`: the merchants
 - `data/deliveries/`: source input, READ-ONLY, its defects are intentional
@@ -25,8 +27,10 @@ Demo multi-tenant e-commerce pipeline in Dagster: nightly deliveries -> admissio
 
 - Install: `uv sync`, then `uv run dbt deps --project-dir dbt --profiles-dir dbt`
 - Check definitions load: `uv run dg check defs`
+- Run all merchants: `uv run python scripts/run_pipeline.py` (details in `docs/running.md`)
 - Run UI: `uv run dg dev`
 - Run phase checks: `uv run pytest`
+- Run the idempotency proof: `uv run python scripts/prove_idempotency.py`
 - Keep run history and release one at a time: `export DAGSTER_HOME=$PWD/dagster_home`
 
 ## Rules

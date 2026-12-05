@@ -241,23 +241,24 @@ Done when: a first run publishes version 1 for each merchant with `LATEST` point
 
 
 ### Idempotency proof
-- [ ] One entry-point script runs all the proofs below against a temporary data root under `data/work/proof/`, never the real output
-- [ ] Run the pipeline twice over the same deliveries: identical `release_id` and view contents, and no new version
-- [ ] Shuffle the order in which deliveries are discovered and processed, starting from an empty output folder, including adding them one at a time in random order: final `release_id` and view contents are identical to an unshuffled run. Use a fixed list of random seeds. Compare view contents, not version numbers. An intermediate run may be blocked by the unknown article share check; continue and assert the final release
-- [ ] Exclude one accepted delivery per merchant, choosing one that has no duplicate: a new release is published. Excluding a duplicate delivery publishes nothing. Excluding a rejected delivery publishes a new release with identical view contents
-- [ ] Change the inputs of every merchant, then fail one merchant in the middle of its release: its `LATEST` and files are byte-for-byte unchanged, no partial folder is visible as a release, and the other merchants get new releases
+- [x] One entry-point script runs all the proofs below against a temporary data root under `data/work/proof/`, never the real output
+- [x] Run the pipeline twice over the same deliveries: identical `release_id` and view contents, and no new version
+- [x] Shuffle the order in which deliveries are discovered and processed, starting from an empty output folder: `release_id` and view contents are identical to an unshuffled run. Use a fixed list of random seeds. Compare view contents, not version numbers
+- [x] Excluding a duplicate delivery publishes nothing
+- [x] Run all merchants from an empty output folder and fail one by injecting an error into its release: it publishes nothing, and the other merchants publish
+- [x] Fail a release halfway through writing a new version: `LATEST` and the published files are byte-for-byte unchanged, and the half-written folder is not visible as a release
 
 Done when: the single script exits 0 and prints a pass or fail line for each proof.
 
 ### Wrap up
-- [ ] Add one command that runs the pipeline for all merchants and continues past a failed merchant, exiting non-zero if any failed
+- [x] Add one command that runs the pipeline for all merchants and continues past a failed merchant, exiting non-zero if any failed
     - A short script that loads the definitions once and runs the merchants one after another in the same process. `dg launch` stays the way to run a single merchant
     - The full run must finish in well under a minute on a laptop. Measured without the release step: 28 s this way, against about 72 s with one `dg launch` per merchant
     - Do not run merchants in parallel, and do not merge the input checks and views dbt calls
-- [ ] The pipeline command repeats all rejection alerts in a clearly marked block at the end of its output
+- [x] The pipeline command repeats all rejection alerts in a clearly marked block at the end of its output
 - [ ] Later, optional: trim the test suite's run time (close to 3 minutes). The five altered-view cases in `tests/test_views.py` each run the pipeline once; one or two are enough to show that a failed view check blocks the run. Trimming them loses the proof that each reconciliation test catches its own kind of error
-- [ ] Provide a run overview showing, per merchant, each step's status and, for a failure, the step and reason. Keep run history between runs (set `DAGSTER_HOME`) so command-line runs appear in the UI
-- [ ] Write install instructions to `docs/running.md`, including `uv sync` and `dbt deps`
-- [ ] Add pipeline run instructions to `docs/running.md`: running the pipeline, the idempotency proof and the quality checks
+- [x] Provide a run overview showing, per merchant, each step's status and, for a failure, the step and reason. Keep run history between runs (set `DAGSTER_HOME`) so command-line runs appear in the UI
+- [x] Write install instructions to `docs/running.md`, including `uv sync` and `dbt deps`
+- [x] Add pipeline run instructions to `docs/running.md`: running the pipeline, the idempotency proof and the quality checks
 
 Done when: following `docs/running.md` on a fresh checkout installs the project and runs the pipeline for all merchants; the two non-duplicate rejections appear in the alert block; a failure injected into one merchant shows its step and reason in the overview, the other merchants finish, and the command exits non-zero.

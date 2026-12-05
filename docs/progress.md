@@ -128,3 +128,54 @@ Known limitation: a run that is killed while it holds the `release` pool leaves 
 At the user's request, `tests/test_release.py` keeps only likely scenarios: the first release, a second run, changed inputs, recorded rejections and gaps, and identical files from identical inputs. Removed: failure before the `LATEST` swap, failure while writing, altered view total, new pipeline version, decimal money and the format of accepted deliveries.
 
 With them, the user removed two "Done when" points from the plan: that a failure before the swap leaves readers on the previous version, and that an altered view total leaves `LATEST` unchanged. The idempotency proof still has to fail a merchant in the middle of its release.
+
+## 2026-12-04: idempotency proof implemented
+
+Awaiting review. `uv run python scripts/prove_idempotency.py` exits 0 with a PASS line for each proof, in about 2.5 minutes on a 10-core laptop. It ran the pipeline 84 times under `data/work/proof/`.
+
+Decisions:
+- The script runs the pipeline in worker processes, up to six at a time, each run with a throwaway Dagster instance. Their output goes to log files in the proof folder.
+- The seeds are 7 and 42. Each is used for a run from empty output with shuffled folder listing and load order, and for adding the deliveries one at a time.
+- Admission sorts the deliveries it finds, so the shuffled listing shows that discovery order has no effect.
+- A run while deliveries are still missing may only be blocked by the `unknown_article_share` check; any other failure fails the proof. This happened in 4 runs, all of `m-1003`.
+- The excluded accepted delivery is the one with the highest sequence that has no duplicate.
+- The failed release is injected into `m-1002` after the first Parquet file, as a file error that persists through the retries.
+- The proof folder is kept after a run and rebuilt by the next one.
+
+## 2026-12-04: wrap-up implemented
+
+Awaiting review. `uv run python scripts/run_pipeline.py` ran all merchants in 31 s on a 10-core laptop. A copy of the working tree without any output or virtual environment was installed and run by following `docs/running.md`, and published `v1` for each merchant. With a seeded defect in `m-1002`, the command showed the failed step and reason, finished the other merchants, listed the two rejection alerts and exited non-zero (`tests/test_run_pipeline.py`).
+
+Decisions:
+- The script runs the implicit asset job of the definitions in its own process, so runs look like those of `dg launch` in the UI.
+- It uses `dagster_home/` unless `DAGSTER_HOME` is set.
+- `--data-root` points it at another data folder, which the test uses.
+- A step with a failed error check is shown as `FAILED`, with the check and its first offending row as the reason.
+- A stuck `release` pool slot is not freed automatically; `docs/running.md` explains how to free it.
+- The optional trimming of the test suite's run time is not done.
+
+## 2026-12-05: one-at-a-time arrival removed from the idempotency proof
+
+At the user's request, the proof no longer adds deliveries one at a time, and the plan no longer asks for it. Order independence is shown by shuffled folder listing and load order from empty output, with seeds 7 and 42. This does not show that deliveries arriving over several runs, in any order, end in the same release.
+
+The injected release failure had stopped failing the same way in every retry, which failed that proof; it now fails on every view after the first.
+
+`uv run python scripts/prove_idempotency.py` passes all proofs in about 85 s on a 10-core laptop.
+
+At the user's request, the accepted delivery that each merchant loses in the proof is hard-coded, so a change to the delivered data may require updating it.
+
+At the user's request, the proof that excluding an accepted delivery publishes a new release was removed from the script and the plan, because the takehome instructions do not ask for it. The failed release proof still removes an accepted delivery per merchant.
+
+At the user's request, the proof that excluding a rejected delivery keeps the view contents was also removed from the script and the plan. The duplicate delivery proof stays.
+
+At the user's request, the failure proof was simplified: a second run over unchanged deliveries throws an error in the release of `m-1002`, and no file under `released/` may change. It replaces the proof that failed a release halfway while every merchant had new inputs. The project no longer shows that a half-written release stays invisible, or that other merchants publish new releases while one fails.
+
+At the user's request, the failure proof was replaced by two. One runs all merchants from empty output with the release of `m-1002` failing: it publishes nothing and the others publish. The other fails a new release of `m-1002` halfway and checks that `LATEST` and the published files are unchanged, which shows the half-written release is invisible again. The injection is in `run_pipeline_with_failing_release`, used by both.
+
+At the user's request, the idempotency proof no longer compares the digests of `data/deliveries/` before and after its run, although the plan asks this of each verification script.
+
+The half-written release proof now compares the published files of all merchants, which shows that a failure in one merchant's run leaves the existing releases of the others untouched.
+
+At the user's request, a late delivery proof was added. Each merchant's delivery of sequence 2 is held back for a first run and added for a second one; it both updates earlier orders and is updated by later ones.
+
+The late delivery proof was removed again at the user's request. The instructions ask for no such proof, and as every run rebuilds from the deliveries present, the shuffled order proof covers results in any order.

@@ -1,0 +1,67 @@
+"""The all-merchants command continues past a failed merchant and ends with the overview and the alerts.
+
+It runs against a temporary copy of the data and a temporary DAGSTER_HOME, never the real ones.
+"""
+
+import os
+import shutil
+import subprocess
+import sys
+
+import pytest
+
+from de_ecommerce_demo.project import DATA_ROOT, PROJECT_ROOT
+from de_ecommerce_demo.utils import file_digest
+
+FAILING_MERCHANT = "m-1002"
+FIRST_DELIVERY = "d-20261001T233900Z"
+ALERTS_TITLE = "REJECTION ALERTS (2)"
+
+
+@pytest.fixture(scope="module")
+def run_with_a_defect(tmp_path_factory: pytest.TempPathFactory) -> subprocess.CompletedProcess:
+    """Run the command once while one merchant has a bad order status"""
+    folder = tmp_path_factory.mktemp("run_pipeline")
+    shutil.copytree(DATA_ROOT / "deliveries", folder / "data" / "deliveries")
+    (folder / "home").mkdir()
+    shutil.copy(PROJECT_ROOT / "dagster_home" / "dagster.yaml", folder / "home")
+
+    # the altered file needs a matching manifest, or admission would reject the delivery
+    delivery = folder / "data" / "deliveries" / FAILING_MERCHANT / FIRST_DELIVERY
+    orders, manifest = delivery / "orders.csv", delivery / "manifest.json"
+    old_digest = file_digest(orders)
+    orders.write_text(orders.read_text().replace(",paid,", ",PAID,", 1))
+    manifest.write_text(manifest.read_text().replace(old_digest, file_digest(orders)))
+
+    return subprocess.run(
+        [sys.executable, PROJECT_ROOT / "scripts" / "run_pipeline.py", "--data-root", folder / "data"],
+        env={**os.environ, "DAGSTER_HOME": str(folder / "home")},
+        capture_output=True,
+        text=True,
+    )
+
+
+def overview_row(output: str, merchant_id: str) -> list[str]:
+    overview = output.split("RUN OVERVIEW")[1]
+    [row] = [line for line in overview.splitlines() if line.startswith(f"{merchant_id} ")]
+    return row.replace("not run", "not_run").split()[1:]
+
+
+def test_exits_non_zero(run_with_a_defect):
+    assert run_with_a_defect.returncode == 1
+
+
+def test_overview_shows_the_failed_step_and_reason(run_with_a_defect):
+    output = run_with_a_defect.stdout
+    assert overview_row(output, FAILING_MERCHANT) == ["ok", "ok", "FAILED", "not_run", "not_run", "none"]
+    assert f"{FAILING_MERCHANT} step=input_checks: check orders_status_accepted: 1 offending rows" in output
+
+
+@pytest.mark.parametrize("merchant_id", ["m-1001", "m-1003"])
+def test_other_merchants_finish(run_with_a_defect, merchant_id):
+    assert overview_row(run_with_a_defect.stdout, merchant_id) == ["ok"] * 5 + ["published", "v1"]
+
+
+def test_output_ends_with_the_two_rejection_alerts(run_with_a_defect):
+    block = run_with_a_defect.stdout.split(ALERTS_TITLE)[1].strip().splitlines()[1:]
+    assert [line.split("delivery=")[1].split()[0] for line in block] == ["d-20261007T234200Z", "d-20261010T024200Z"]
