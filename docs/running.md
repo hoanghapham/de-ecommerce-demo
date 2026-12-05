@@ -17,7 +17,7 @@ uv run dbt deps --project-dir dbt --profiles-dir dbt
 uv run python scripts/run_pipeline.py
 ```
 
-The merchants run one after another, in about 30 seconds in total on a 10-core laptop. A failed merchant does not stop the others, and the command exits non-zero if any merchant failed.
+The merchants run in parallel, one process each, in about 15 seconds in total on a 10-core laptop. Their log lines are interleaved; each names its merchant. A failed merchant does not stop the others, and the command exits non-zero if any merchant failed.
 
 The output ends with two blocks:
 

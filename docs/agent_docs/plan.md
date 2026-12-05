@@ -253,9 +253,9 @@ Done when: the single script exits 0 and prints a pass or fail line for each pro
 
 ### Wrap up
 - [x] Add one command that runs the pipeline for all merchants and continues past a failed merchant, exiting non-zero if any failed
-    - A short script that loads the definitions once and runs the merchants one after another in the same process. `dg launch` stays the way to run a single merchant
-    - The full run must finish in well under a minute on a laptop. Measured without the release step: 28 s this way, against about 72 s with one `dg launch` per merchant
-    - Do not run merchants in parallel, and do not merge the input checks and views dbt calls
+    - A short script that runs the merchants in parallel, one process per merchant. `dg launch` stays the way to run a single merchant
+    - The full run must finish in well under a minute on a laptop. Measured from empty output: about 15 s
+    - Do not merge the input checks and views dbt calls
 - [x] The pipeline command repeats all rejection alerts in a clearly marked block at the end of its output
 - [x] Optional: trim the test suite's run time by removing overlapping tests
 - [x] Provide a run overview showing, per merchant, each step's status and, for a failure, the step and reason. Keep run history between runs (set `DAGSTER_HOME`) so command-line runs appear in the UI

@@ -213,3 +213,9 @@ On the delivered data `m-1002` publishes nothing, and `scripts/run_pipeline.py` 
 ## 2026-12-05: merchants release in parallel
 
 At the user's request, the `release` pool was removed, so that writes of different merchants run in parallel. `dagster_home/dagster.yaml` instead limits queued runs to one per merchant. This replaces the pool decisions above, including the stuck pool slot limitation. `run_pipeline.py` still runs the merchants one after another. Runs that bypass the queue (`run_pipeline.py`, `dg launch`, `execute_in_process`) are not limited. `PIPELINE_VERSION` was not raised, as releases do not change.
+
+## 2026-12-05: the all-merchants command runs in parallel
+
+At the user's request, `scripts/run_pipeline.py` runs one process per merchant instead of one merchant after another. This replaces the earlier sequential decision, including the note about `run_pipeline.py` above. The parent process parses the dbt project and opens the Dagster instance once before starting the workers. A run that raises, or whose process dies, is reported in the overview; a dead process also fails the runs still pending in the pool. Log lines of the merchants are interleaved.
+
+A run from empty output with an empty `DAGSTER_HOME` took 15.2 s on a 10-core laptop (previously about 31 s). It published `m-1001` and `m-1003` and exited non-zero because `m-1002` is blocked. `uv run pytest` passed (47 tests) and definitions load. The idempotency proof was not rerun; it does not use this script.

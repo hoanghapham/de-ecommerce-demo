@@ -1,4 +1,4 @@
-"""Run the pipeline for every merchant, one after another in this process.
+"""Run the pipeline for every merchant in parallel, one process per merchant.
 
 Run with `uv run python scripts/run_pipeline.py`. A failed merchant does not stop the others. The output
 ends with an overview of every step per merchant and all rejection alerts. Exits non-zero if any merchant
@@ -9,13 +9,14 @@ import argparse
 import os
 import sys
 import time
+from concurrent.futures import Future, ProcessPoolExecutor
 from dataclasses import dataclass, field
 from pathlib import Path
 
 import dagster as dg
 
 from de_ecommerce_demo.definitions import defs
-from de_ecommerce_demo.project import DATA_ROOT, PROJECT_ROOT, merchants_partitions
+from de_ecommerce_demo.project import DATA_ROOT, PROJECT_ROOT, merchants_partitions, parse_dbt_project
 
 STEPS = ("admission", "load", "input_checks", "views", "release")
 ALERT_PREFIX = "[ALERT] "
@@ -78,11 +79,10 @@ def report_run(merchant_id: str, result: dg.ExecuteInProcessResult, instance: dg
     return report
 
 
-def run_merchant(
-    job: dg.JobDefinition, instance: dg.DagsterInstance, merchant_id: str, data_root: Path
-) -> MerchantReport:
+def run_merchant(merchant_id: str, data_root: Path) -> MerchantReport:
     """Run the whole pipeline for one merchant"""
-    try:
+    job = defs().resolve_implicit_global_asset_job_def()
+    with dg.DagsterInstance.get() as instance:
         result = job.execute_in_process(
             partition_key=merchant_id,
             instance=instance,
@@ -93,8 +93,26 @@ def run_merchant(
             },
         )
         return report_run(merchant_id, result, instance)
-    except Exception as error:  # whatever goes wrong with one merchant, the others still run
+
+
+def collect_report(merchant_id: str, run: Future) -> MerchantReport:
+    """The report of a merchant's run, also when the run raised or its process died"""
+    try:
+        return run.result()
+    except Exception as error:  # whatever goes wrong with one merchant, the others are still reported
         return MerchantReport(merchant_id, failures={"run": f"{type(error).__name__}: {error}"})
+
+
+def run_every_merchant(data_root: Path) -> list[MerchantReport]:
+    """Run all merchants at the same time and return their reports in partition order"""
+    # parse the dbt project and create the instance storage once, so that the processes do not race to do it
+    parse_dbt_project()
+    with dg.DagsterInstance.get():
+        pass
+
+    with ProcessPoolExecutor() as pool:
+        runs = {m: pool.submit(run_merchant, m, data_root) for m in merchants_partitions.get_partition_keys()}
+        return [collect_report(merchant_id, run) for merchant_id, run in runs.items()]
 
 
 def format_overview(reports: list[MerchantReport]) -> str:
@@ -127,13 +145,7 @@ def main() -> int:
     os.environ.setdefault("DAGSTER_HOME", str(PROJECT_ROOT / "dagster_home"))
 
     started = time.monotonic()
-    job = defs().resolve_implicit_global_asset_job_def()
-    with dg.DagsterInstance.get() as instance:
-        reports = [
-            run_merchant(job, instance, merchant_id, data_root)
-            for merchant_id in merchants_partitions.get_partition_keys()
-        ]
-
+    reports = run_every_merchant(data_root)
     run_time = f"Total run time: {time.monotonic() - started:.1f} s"
 
     sys.stderr.flush()
