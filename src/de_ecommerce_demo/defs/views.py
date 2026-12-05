@@ -7,10 +7,10 @@ from pathlib import Path
 import dagster as dg
 import duckdb
 from dagster_dbt import DagsterDbtTranslator, DagsterDbtTranslatorSettings, dbt_assets
-from dagster_dbt.errors import DagsterDbtCliRuntimeError
 
 from de_ecommerce_demo.defs.input_checks import evaluate_test
 from de_ecommerce_demo.defs.resources import DataRoot
+from de_ecommerce_demo.errors import reporting_errors, step_failure
 from de_ecommerce_demo.project import (
     DUCKDB_FILE,
     dbt,
@@ -23,8 +23,6 @@ from de_ecommerce_demo.utils import read_json
 
 STEP = "views"
 EXCEPTIONS_FILE = "unknown_article_lines.csv"
-MAX_RETRIES = 3
-SECONDS_BETWEEN_RETRIES = 2
 
 
 def write_unknown_article_lines(context: dg.AssetExecutionContext, database: Path, path: Path) -> int:
@@ -59,7 +57,6 @@ def build_views(context: dg.AssetExecutionContext, data_root: Path) -> tuple[lis
     database = work_dir / DUCKDB_FILE
     if not database.is_file():
         failure = f"merchant={merchant_id} step={STEP} has no database: run load and views in the same run"
-        context.log.error(failure)
         raise dg.Failure(description=failure, metadata={"merchant_id": merchant_id, "step": STEP})
 
     dbt_vars = {
@@ -132,31 +129,10 @@ def build_views(context: dg.AssetExecutionContext, data_root: Path) -> tuple[lis
 )
 def views(context: dg.AssetExecutionContext, data_root: DataRoot) -> Iterator:
     """The merchant's resolved order lines and result tables, checked by the dbt tests on them"""
-    try:
+    with reporting_errors(context, STEP, "build_views"):
         events, failed = build_views(context, Path(data_root.path))
-    except (OSError, duckdb.IOException) as error:
-        failure = f"merchant={context.partition_key} step={STEP} failed: {error}"
-        context.log.error(failure)
-        if context.retry_number < MAX_RETRIES:
-            raise dg.RetryRequested(max_retries=MAX_RETRIES, seconds_to_wait=SECONDS_BETWEEN_RETRIES) from error
-        raise dg.Failure(
-            description=failure,
-            metadata={"merchant_id": context.partition_key, "step": STEP, "check": "file_or_database_access"},
-        ) from error
-    except (DagsterDbtCliRuntimeError, duckdb.Error) as error:
-        failure = f"merchant={context.partition_key} step={STEP} failed: {error}"
-        context.log.error(failure)
-        raise dg.Failure(
-            description=failure,
-            metadata={"merchant_id": context.partition_key, "step": STEP, "check": "build_views"},
-        ) from error
 
     yield from events
 
     if failed:
-        failure = f"merchant={context.partition_key} step={STEP} failed: {failed}"
-        context.log.error(failure)
-        raise dg.Failure(
-            description=failure,
-            metadata={"merchant_id": context.partition_key, "step": STEP, "check": ", ".join(failed)},
-        )
+        raise step_failure(context, STEP, ", ".join(failed), failed)

@@ -16,6 +16,7 @@ import duckdb
 
 from de_ecommerce_demo.defs.admission import AdmissionResult, admission
 from de_ecommerce_demo.defs.resources import DataRoot
+from de_ecommerce_demo.errors import reporting_errors
 from de_ecommerce_demo.project import DUCKDB_FILE, merchant_work_dir, merchants_partitions
 from de_ecommerce_demo.utils import file_digest, read_json
 
@@ -34,8 +35,6 @@ VIEWS = {
     "article_performance": ("sku", ("quantity_sold", "net_revenue", "net_margin")),
     "stock_on_hand": ("sku", ("qty_on_hand",)),
 }
-MAX_RETRIES = 3
-SECONDS_BETWEEN_RETRIES = 2
 
 
 def derive_release_id(admitted: AdmissionResult) -> str:
@@ -188,24 +187,5 @@ def publish_merchant(
 )
 def release(context: dg.AssetExecutionContext, data_root: DataRoot, admitted: AdmissionResult) -> dg.MaterializeResult:
     """The merchant's published views as a versioned folder of Parquet files"""
-    try:
+    with reporting_errors(context, STEP, "write_release"):
         return publish_merchant(context, Path(data_root.path), admitted)
-    except (OSError, duckdb.IOException) as error:
-        failure = f"merchant={context.partition_key} step={STEP} failed: {error}"
-        context.log.error(failure)
-        if context.retry_number < MAX_RETRIES:
-            raise dg.RetryRequested(max_retries=MAX_RETRIES, seconds_to_wait=SECONDS_BETWEEN_RETRIES) from error
-        raise dg.Failure(
-            description=failure,
-            metadata={"merchant_id": context.partition_key, "step": STEP, "check": "file_or_database_access"},
-        ) from error
-    except dg.Failure as error:
-        context.log.error(error.description)
-        raise
-    except duckdb.Error as error:
-        failure = f"merchant={context.partition_key} step={STEP} failed: {error}"
-        context.log.error(failure)
-        raise dg.Failure(
-            description=failure,
-            metadata={"merchant_id": context.partition_key, "step": STEP, "check": "write_release"},
-        ) from error

@@ -235,3 +235,7 @@ The condition in `release` was removed. A failed admission still stores its outp
 A merchant with a rejection gets no load, input checks or views, so other problems in its accepted deliveries show only after the rejections are resolved. Tests of the later steps use a copy of the data without the two rejected deliveries of `m-1002`. `PIPELINE_VERSION` was not raised, as releases do not change.
 
 `uv run pytest` passed (50 tests), definitions load and the five idempotency proofs passed. `scripts/run_pipeline.py` showed `m-1002` failed at `admission` and `m-1001` and `m-1003` unchanged.
+
+## 2026-12-05: shared error handling
+
+At the user's request, the repeated `try`/`except` blocks of the five steps were replaced by one context manager, `reporting_errors`, in `src/de_ecommerce_demo/errors.py`, which also holds the retry settings. Which file and database errors are retried, how often and with what delay is unchanged. Changed: `admission` reports the check `file_or_database_access` instead of `file_access`, without the file name in `offending_keys`; other DuckDB errors in the input checks now give the same formatted failure as elsewhere. `PIPELINE_VERSION` was not raised, as releases do not change.

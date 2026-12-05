@@ -9,6 +9,7 @@ import duckdb
 
 from de_ecommerce_demo.defs.load import load
 from de_ecommerce_demo.defs.resources import DataRoot
+from de_ecommerce_demo.errors import reporting_errors
 from de_ecommerce_demo.project import (
     DUCKDB_FILE,
     dbt,
@@ -21,8 +22,6 @@ from de_ecommerce_demo.utils import read_json
 
 STEP = "input_checks"
 MAX_REPORTED_ROWS = 20
-MAX_RETRIES = 3
-SECONDS_BETWEEN_RETRIES = 2
 
 
 def load_input_tests() -> dict[str, dict]:
@@ -116,7 +115,6 @@ def check_merchant_inputs(context: dg.AssetCheckExecutionContext, data_root: Pat
     database = work_dir / DUCKDB_FILE
     if not database.is_file():
         failure = f"merchant={merchant_id} step={STEP} has no database: run load and its checks in the same run"
-        context.log.error(failure)
         raise dg.Failure(description=failure, metadata={"merchant_id": merchant_id, "step": STEP})
 
     return [
@@ -128,17 +126,8 @@ def check_merchant_inputs(context: dg.AssetCheckExecutionContext, data_root: Pat
 @dg.multi_asset_check(specs=CHECK_SPECS)
 def input_checks(context: dg.AssetCheckExecutionContext, data_root: DataRoot) -> Iterator[dg.AssetCheckResult]:
     """dbt tests on the loaded inputs. A failed error test blocks the downstream assets."""
-    try:
+    with reporting_errors(context, STEP, "dbt_test"):
         results = check_merchant_inputs(context, Path(data_root.path))
-    except (OSError, duckdb.IOException) as error:
-        failure = f"merchant={context.partition_key} step={STEP} failed: {error}"
-        context.log.error(failure)
-        if context.retry_number < MAX_RETRIES:
-            raise dg.RetryRequested(max_retries=MAX_RETRIES, seconds_to_wait=SECONDS_BETWEEN_RETRIES) from error
-        raise dg.Failure(
-            description=failure,
-            metadata={"merchant_id": context.partition_key, "step": STEP, "check": "file_or_database_access"},
-        ) from error
 
     yield from results
 

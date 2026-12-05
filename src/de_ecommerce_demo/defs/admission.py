@@ -8,6 +8,7 @@ from pathlib import Path
 import dagster as dg
 
 from de_ecommerce_demo.defs.resources import DataRoot
+from de_ecommerce_demo.errors import reporting_errors
 from de_ecommerce_demo.project import merchants_partitions
 from de_ecommerce_demo.utils import (
     MANIFEST_NAME,
@@ -23,8 +24,6 @@ STEP = "admission"
 ALERT_PREFIX = "[ALERT] "
 DECISION_FILE = "decision.json"
 REJECTION_CHECK = "no_rejected_deliveries"
-MAX_RETRIES = 3
-SECONDS_BETWEEN_RETRIES = 2
 
 
 @dataclass(frozen=True)
@@ -208,19 +207,5 @@ def admission(context: dg.AssetExecutionContext, data_root: DataRoot):
     Admitted deliveries are copied to staging, rejected ones to rejected with their reasons. A rejection
     other than a duplicate fails the check, and nothing downstream runs.
     """
-    try:
+    with reporting_errors(context, STEP):
         return admit_merchant(context, Path(data_root.path))
-    except OSError as error:
-        failure = f"merchant={context.partition_key} step={STEP} failed: {error}"
-        context.log.error(failure)
-        if context.retry_number < MAX_RETRIES:
-            raise dg.RetryRequested(max_retries=MAX_RETRIES, seconds_to_wait=SECONDS_BETWEEN_RETRIES) from error
-        raise dg.Failure(
-            description=failure,
-            metadata={
-                "merchant_id": context.partition_key,
-                "step": STEP,
-                "check": "file_access",
-                "offending_keys": str(error.filename),
-            },
-        ) from error

@@ -13,6 +13,7 @@ Demo multi-tenant e-commerce pipeline in Dagster: nightly deliveries -> admissio
 
 - `src/de_ecommerce_demo/defs/`: Dagster definitions
 - `src/de_ecommerce_demo/utils.py`: admission helpers
+- `src/de_ecommerce_demo/errors.py`: how steps report and retry errors
 - `dagster_home/dagster.yaml`: Dagster instance config with the limit of one queued run per merchant
 - `scripts/`: the all-merchants run and the idempotency proof
 - `dbt/`: dbt project with the view models and quality checks

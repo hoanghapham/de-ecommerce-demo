@@ -9,6 +9,7 @@ import duckdb
 
 from de_ecommerce_demo.defs.admission import AdmissionResult, admission
 from de_ecommerce_demo.defs.resources import DataRoot
+from de_ecommerce_demo.errors import reporting_errors
 from de_ecommerce_demo.project import DUCKDB_FILE, merchant_work_dir, merchants_partitions, staging_schema
 from de_ecommerce_demo.utils import read_manifest
 
@@ -46,8 +47,6 @@ TABLE_COLUMNS = {
 }
 STEP = "load"
 DELIVERY_FOLDER_FORMAT = "d-%Y%m%dT%H%M%SZ"
-MAX_RETRIES = 3
-SECONDS_BETWEEN_RETRIES = 2
 
 
 def create_tables(connection: duckdb.DuckDBPyConnection, schema: str) -> None:
@@ -142,21 +141,5 @@ def load_merchant(context: dg.AssetExecutionContext, data_root: Path, delivery_i
 )
 def load(context: dg.AssetExecutionContext, data_root: DataRoot, admitted: AdmissionResult) -> dg.MaterializeResult:
     """Accepted rows of the merchant in the DuckDB database of this run"""
-    try:
+    with reporting_errors(context, STEP, "load_into_duckdb"):
         return load_merchant(context, Path(data_root.path), admitted.delivery_ids)
-    except (OSError, duckdb.IOException) as error:
-        failure = f"merchant={context.partition_key} step={STEP} failed: {error}"
-        context.log.error(failure)
-        if context.retry_number < MAX_RETRIES:
-            raise dg.RetryRequested(max_retries=MAX_RETRIES, seconds_to_wait=SECONDS_BETWEEN_RETRIES) from error
-        raise dg.Failure(
-            description=failure,
-            metadata={"merchant_id": context.partition_key, "step": STEP, "check": "file_or_database_access"},
-        ) from error
-    except duckdb.Error as error:
-        failure = f"merchant={context.partition_key} step={STEP} failed: {error}"
-        context.log.error(failure)
-        raise dg.Failure(
-            description=failure,
-            metadata={"merchant_id": context.partition_key, "step": STEP, "check": "load_into_duckdb"},
-        ) from error
