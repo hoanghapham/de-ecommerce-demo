@@ -13,8 +13,9 @@ import pytest
 from de_ecommerce_demo.project import PROJECT_ROOT
 from tests.helpers import copy_deliveries, edit_delivery_file, replace_in_first_row
 
-FAILING_MERCHANT = "m-1002"
-FIRST_DELIVERY = "d-20261001T233900Z"
+FAILING_MERCHANT = "m-1001"
+BLOCKED_MERCHANT = "m-1002"  # has rejected deliveries
+FIRST_DELIVERY = "d-20261001T234800Z"
 ALERTS_TITLE = "REJECTION ALERTS (2)"
 
 
@@ -57,10 +58,18 @@ def test_overview_shows_the_failed_step_and_reason(run_with_a_defect):
     assert f"{FAILING_MERCHANT} step=input_checks: check orders_status_accepted: 1 offending rows" in output
 
 
-@pytest.mark.parametrize("merchant_id", ["m-1001", "m-1003"])
-def test_other_merchants_finish(run_with_a_defect, merchant_id):
-    """The other merchants publish although one failed"""
-    assert overview_row(run_with_a_defect.stdout, merchant_id) == ["ok"] * 5 + ["published", "v1"]
+def test_other_merchants_finish(run_with_a_defect):
+    """A merchant publishes although others failed"""
+    assert overview_row(run_with_a_defect.stdout, "m-1003") == ["ok"] * 5 + ["published", "v1"]
+
+
+def test_overview_shows_the_rejections_that_block_a_release(run_with_a_defect):
+    """The overview names the blocked release and the rejected deliveries with their reasons"""
+    output = run_with_a_defect.stdout
+    assert overview_row(output, BLOCKED_MERCHANT) == ["ok"] * 4 + ["FAILED", "none"]
+    [reason] = [line for line in output.splitlines() if line.startswith(f"  {BLOCKED_MERCHANT} step=release:")]
+    assert "d-20261007T234200Z: orders.csv sha256 mismatch" in reason
+    assert "d-20261010T024200Z: manifest claims merchant m-1003" in reason
 
 
 def test_output_ends_with_the_two_rejection_alerts(run_with_a_defect):

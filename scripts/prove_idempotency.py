@@ -2,6 +2,13 @@
 
 Run with `uv run python scripts/prove_idempotency.py`. Everything happens under data/work/proof/, which is
 rebuilt on every start. Prints one PASS or FAIL line per proof and exits non-zero if any proof failed.
+
+What the proofs show (m-1002 has rejected deliveries and must publish nothing in any run):
+- A second run publishes nothing.
+- Shuffled folder listing and load order, from empty output, give the same release_id and view rows.
+- Removing a duplicate delivery changes nothing.
+- A merchant whose release fails publishes nothing while the others publish.
+- A release that fails halfway leaves LATEST and every published file unchanged.
 """
 
 import json
@@ -35,6 +42,8 @@ from de_ecommerce_demo.utils import file_digest  # noqa: E402
 
 PROOF_ROOT = DATA_ROOT / "work" / "proof"
 MERCHANTS = merchants_partitions.get_partition_keys()
+BLOCKED_MERCHANT = "m-1002"  # has rejected deliveries, so it must not publish
+PUBLISHING_MERCHANTS = [merchant for merchant in MERCHANTS if merchant != BLOCKED_MERCHANT]
 SEEDS = (7, 42)
 WORKERS = 6
 # colours only in a terminal, so that redirected output stays plain text
@@ -158,6 +167,14 @@ def read_latest_release(data_root: Path, merchant_id: str) -> tuple[str, dict[st
     return manifest["release_id"], contents
 
 
+def assert_blocked(data_root: Path, outcome: RunOutcome) -> None:
+    """Assert that the merchant with rejected deliveries failed and published nothing"""
+    assert not outcome.success, f"{BLOCKED_MERCHANT}: the run succeeded despite rejected deliveries"
+    assert not outcome.published and not (data_root / "released" / BLOCKED_MERCHANT).exists(), (
+        f"{BLOCKED_MERCHANT}: a release was published despite rejected deliveries"
+    )
+
+
 def remove_delivery(data_root: Path, merchant_id: str, delivery_id: str) -> None:
     """Take one delivery out of a data root"""
     shutil.rmtree(data_root / "deliveries" / merchant_id / delivery_id)
@@ -173,10 +190,14 @@ def prove_second_run_changes_nothing(pool: ProcessPoolExecutor, baseline: Path) 
     data_root = copy_data_root(baseline, "twice")
 
     # Read current release data for each merchant
-    releases = {merchant: read_latest_release(data_root, merchant) for merchant in MERCHANTS}
+    releases = {merchant: read_latest_release(data_root, merchant) for merchant in PUBLISHING_MERCHANTS}
 
     # Run the pipeline for all merchants and assert outcomes
     for merchant, outcome in run_all(pool, run_pipeline, data_root).items():
+        if merchant == BLOCKED_MERCHANT:
+            assert_blocked(data_root, outcome)
+            continue
+
         # Assert the second run is successful
         assert outcome.success, f"{merchant}: second run failed"
 
@@ -193,13 +214,16 @@ def prove_second_run_changes_nothing(pool: ProcessPoolExecutor, baseline: Path) 
 def prove_order_does_not_matter(pool: ProcessPoolExecutor, baseline: Path) -> None:
     """Prove that shuffling input and loading changes nothing"""
     # Read the baseline release data for each merchant
-    releases = {merchant: read_latest_release(baseline, merchant) for merchant in MERCHANTS}
+    releases = {merchant: read_latest_release(baseline, merchant) for merchant in PUBLISHING_MERCHANTS}
 
     for seed in SEEDS:
         data_root = delivered_data_root(f"shuffled-{seed}")
 
         # Run the shuffled pipeline for all merchants and assert outcomes
         for merchant, outcome in run_all(pool, run_shuffled, data_root, seed).items():
+            if merchant == BLOCKED_MERCHANT:
+                assert_blocked(data_root, outcome)
+                continue
             subject = f"{merchant} seed {seed}"
 
             # Assert the shuffled run is successful
@@ -228,7 +252,7 @@ def prove_excluding_a_duplicate_publishes_nothing(pool: ProcessPoolExecutor, bas
 
 def prove_a_failed_merchant_does_not_stop_the_others(pool: ProcessPoolExecutor, _baseline: Path) -> None:
     """Prove that when one merchant fails, it publishes nothing and the other merchants still publish"""
-    failing_merchant = "m-1002"
+    failing_merchant = "m-1001"
     data_root = delivered_data_root("one-fails")
 
     # Run the pipeline from empty output for all merchants, with an injected failure for one of them
@@ -243,7 +267,9 @@ def prove_a_failed_merchant_does_not_stop_the_others(pool: ProcessPoolExecutor, 
         outcome = future.result()
         latest = data_root / "released" / merchant / release_module.LATEST_FILE
 
-        if merchant == failing_merchant:
+        if merchant == BLOCKED_MERCHANT:
+            assert_blocked(data_root, outcome)
+        elif merchant == failing_merchant:
             # Assert the failing merchant publishes nothing
             assert not outcome.success, f"{merchant}: the run unexpectedly succeeded despite the injected failure"
             assert not outcome.published and not latest.exists(), f"{merchant}: the failed run published a release"
@@ -255,13 +281,13 @@ def prove_a_failed_merchant_does_not_stop_the_others(pool: ProcessPoolExecutor, 
 
 def prove_a_half_written_release_is_not_visible(pool: ProcessPoolExecutor, baseline: Path) -> None:
     """Prove that a release that fails halfway is not visible to consumers"""
-    merchant = "m-1002"
+    merchant = "m-1001"
     data_root = copy_data_root(baseline, "half-written")
     merchant_dir = data_root / "released" / merchant
     files = digest_files(data_root / "released")  # of all merchants
 
     # A delivery is removed, so that there is a new release to write
-    remove_delivery(data_root, merchant, "d-20261010T233000Z")
+    remove_delivery(data_root, merchant, "d-20261010T234000Z")
     outcome = pool.submit(run_pipeline_with_failing_release, data_root, merchant).result()
 
     assert not outcome.success, f"{merchant}: the run unexpectedly succeeded despite the injected failure"
@@ -299,9 +325,9 @@ def main() -> int:
     with ProcessPoolExecutor(max_workers=WORKERS, initializer=send_output_to_log) as pool:
         baseline = delivered_data_root("baseline")
         outcomes = run_all(pool, run_pipeline, baseline)
-        failed = [merchant for merchant, outcome in outcomes.items() if not outcome.success]
-        if failed:
-            print(f"Baseline run: {FAIL} for {failed}")
+        unexpected = [m for m, outcome in outcomes.items() if outcome.success == (m == BLOCKED_MERCHANT)]
+        if unexpected:
+            print(f"Baseline run: {FAIL} for {unexpected}")
             return 1
         print("\n----- Results -----", flush=True)
         all_passed = True

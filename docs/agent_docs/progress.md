@@ -203,3 +203,9 @@ Accepted by the user: a value that does not convert fails the `load` step instea
 At the user's request, `daily_revenue`, `article_performance` and the view checks count orders whose latest status is `open`, `paid` or `shipped`, listed explicitly. This follows the instructions, which exclude only cancelled orders. `PIPELINE_VERSION` is now `3`.
 
 Compared with `v2`, `v3` counts 38 more orders and 10,503.59 more net revenue over the three merchants; `stock_on_hand` is unchanged. Because of the rule change, the expected values for `m-1003` on 2026-10-01 in the plan and the view test changed from 6 orders, 1828.27 revenue and 1084.07 margin to 7, 2216.63 and 1280.43, checked against the delivered CSVs.
+
+## 2026-12-05: rejected deliveries block the release
+
+At the user's request, a merchant with a rejected delivery now fails at the release step and publishes nothing; the reason lists every rejected delivery. This replaces the earlier decision that a rejection does not block. Duplicates stay exempt, as a duplicate must change nothing. Warnings still do not block. Admission, load, checks and views run as before.
+
+On the delivered data `m-1002` publishes nothing, and `scripts/run_pipeline.py` exits non-zero. It stays blocked as long as its rejected deliveries are in `data/deliveries/`. The idempotency proof and the tests expect this; the failure injection proofs moved from `m-1002` to `m-1001`. `PIPELINE_VERSION` was not raised, as the content of a publishable release does not change.

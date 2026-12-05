@@ -22,7 +22,7 @@ The merchants run one after another, in about 30 seconds in total on a 10-core l
 The output ends with two blocks:
 
 - **Run overview:** per merchant, the status of each step (`ok`, `FAILED` or `not run`), the release version (`published vN`, or `unchanged vN` when the inputs did not change), and the step and reason of every failure, followed by the total run time.
-- **Rejection alerts:** every rejected delivery except duplicates. A rejection does not fail the run. On the delivered data there are two, both of `m-1002`.
+- **Rejection alerts:** every rejected delivery except duplicates. Such a rejection blocks the merchant's release and fails its run. On the delivered data there are two, both of `m-1002`, so `m-1002` publishes nothing and the command exits non-zero.
 
 ## Output
 
@@ -36,7 +36,7 @@ The output ends with two blocks:
 
 The pipeline never writes to `data/deliveries/`.
 
-A new version is published when the accepted or rejected deliveries, the missing sequences or `PIPELINE_VERSION` change. **After changing pipeline code, raise `PIPELINE_VERSION` in `src/de_ecommerce_demo/defs/release.py`**, or unchanged inputs publish nothing.
+A new version is published when the accepted deliveries, the missing sequences or `PIPELINE_VERSION` change, and no delivery is rejected (duplicates aside). **After changing pipeline code, raise `PIPELINE_VERSION` in `src/de_ecommerce_demo/defs/release.py`**, or unchanged inputs publish nothing.
 
 ## Run one merchant, and the UI
 

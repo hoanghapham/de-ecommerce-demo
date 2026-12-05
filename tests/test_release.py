@@ -16,11 +16,12 @@ from de_ecommerce_demo.defs.input_checks import input_checks
 from de_ecommerce_demo.defs.load import load
 from de_ecommerce_demo.defs.release import LATEST_FILE, RELEASE_MANIFEST_FILE, VIEWS, release
 from de_ecommerce_demo.defs.views import views
-from de_ecommerce_demo.project import merchants_partitions
 from de_ecommerce_demo.utils import file_digest
 from tests.helpers import copy_deliveries, digest_files, run_assets, run_every_merchant
 
 MERCHANT = "m-1001"
+BLOCKED_MERCHANT = "m-1002"  # has rejected deliveries
+PUBLISHING_MERCHANTS = ("m-1001", "m-1003")
 LAST_DELIVERY_NUMBER = -1
 
 
@@ -58,7 +59,7 @@ def remove_last_delivery(data_root: Path) -> None:
 
 @pytest.fixture(scope="module")
 def first_releases(tmp_path_factory: pytest.TempPathFactory):
-    """Publish the first release of every merchant once"""
+    """Run every merchant once from empty output"""
     data_root = copy_deliveries(tmp_path_factory.mktemp("release") / "data")
     runs = run_every_merchant(run_pipeline, data_root)
     return data_root, {merchant: result for merchant, (result, _) in runs.items()}
@@ -66,13 +67,13 @@ def first_releases(tmp_path_factory: pytest.TempPathFactory):
 
 @pytest.fixture
 def published(first_releases, tmp_path):
-    """A data root of its own in which every merchant has its first release"""
+    """A data root of its own holding the output of the first run"""
     data_root = tmp_path / "data"
     shutil.copytree(first_releases[0], data_root)
     return data_root
 
 
-@pytest.mark.parametrize("merchant_id", merchants_partitions.get_partition_keys())
+@pytest.mark.parametrize("merchant_id", PUBLISHING_MERCHANTS)
 def test_first_run_publishes_version_1(first_releases, merchant_id):
     """The first run publishes a complete version 1"""
     data_root, runs = first_releases
@@ -90,13 +91,23 @@ def test_first_run_publishes_version_1(first_releases, merchant_id):
     assert not (data_root / "work" / merchant_id / runs[merchant_id].run_id).exists()
 
 
-def test_manifest_records_rejections_and_gaps_without_paths(first_releases):
-    """The manifest lists rejected deliveries and missing sequences, and holds no local paths"""
+def test_rejected_deliveries_block_the_release(first_releases):
+    """A merchant with rejected deliveries fails at the release, with every reason, and publishes nothing"""
+    data_root, runs = first_releases
+    result = runs[BLOCKED_MERCHANT]
+    assert not result.success
+    [failure] = [event.step_failure_data for event in result.all_events if event.is_step_failure]
+    description = failure.user_failure_data.description
+    assert "d-20261007T234200Z: orders.csv sha256 mismatch" in description
+    assert "d-20261010T024200Z: manifest claims merchant m-1003" in description
+    assert not released_dir(data_root, BLOCKED_MERCHANT).exists()
+
+
+def test_manifest_holds_no_local_paths(first_releases):
+    """A duplicate does not block, is not listed as rejected, and the manifest holds no local paths"""
     data_root, _ = first_releases
-    recorded = manifest(data_root, "v1", "m-1002")
-    assert [r["delivery_id"] for r in recorded["rejected_deliveries"]] == ["d-20261007T234200Z", "d-20261010T024200Z"]
-    assert recorded["missing_sequences"] == [7]
-    assert manifest(data_root, "v1", "m-1001")["rejected_deliveries"] == []  # its only rejection is a duplicate
+    recorded = manifest(data_root, "v1")
+    assert recorded["rejected_deliveries"] == []  # its only rejection is a duplicate
     assert str(data_root) not in json.dumps(recorded)
 
 
