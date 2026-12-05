@@ -15,56 +15,43 @@ from de_ecommerce_demo.defs.admission import admission
 from de_ecommerce_demo.defs.input_checks import input_checks
 from de_ecommerce_demo.defs.load import load
 from de_ecommerce_demo.defs.release import LATEST_FILE, RELEASE_MANIFEST_FILE, VIEWS, release
-from de_ecommerce_demo.defs.resources import DataRoot
 from de_ecommerce_demo.defs.views import views
-from de_ecommerce_demo.project import DATA_ROOT, merchants_partitions
+from de_ecommerce_demo.project import merchants_partitions
 from de_ecommerce_demo.utils import file_digest
+from tests.helpers import copy_deliveries, digest_files, run_assets, run_every_merchant
 
 MERCHANT = "m-1001"
 LAST_DELIVERY_NUMBER = -1
 
 
-def copy_deliveries(data_root: Path) -> Path:
-    shutil.copytree(DATA_ROOT / "deliveries", data_root / "deliveries")
-    return data_root
-
-
-def digest_files(folder: Path) -> dict[str, str]:
-    return {str(path.relative_to(folder)): file_digest(path) for path in sorted(folder.rglob("*")) if path.is_file()}
-
-
 def run_pipeline(data_root: Path, merchant_id: str = MERCHANT) -> tuple[dg.ExecuteInProcessResult, list[str]]:
-    """Return the run result and the messages it logged"""
-    with dg.DagsterInstance.ephemeral() as instance:
-        result = dg.materialize(
-            [admission, load, input_checks, views, release],
-            partition_key=merchant_id,
-            resources={"data_root": DataRoot(path=str(data_root))},
-            instance=instance,
-            raise_on_error=False,
-        )
-        messages = [entry.user_message for entry in instance.all_logs(result.run_id)]
-    return result, messages
+    """Run the whole pipeline, and return the run result and the logged messages"""
+    return run_assets([admission, load, input_checks, views, release], data_root, merchant_id)
 
 
 def release_metadata(result: dg.ExecuteInProcessResult) -> dict:
+    """The metadata of the release step of a run"""
     [materialization] = result.asset_materializations_for_node("release")
     return {name: value.value for name, value in materialization.metadata.items()}
 
 
 def released_dir(data_root: Path, merchant_id: str = MERCHANT) -> Path:
+    """The release folder of a merchant"""
     return data_root / "released" / merchant_id
 
 
 def latest(data_root: Path, merchant_id: str = MERCHANT) -> str:
+    """The version that LATEST names"""
     return (released_dir(data_root, merchant_id) / LATEST_FILE).read_text().strip()
 
 
 def manifest(data_root: Path, version: str, merchant_id: str = MERCHANT) -> dict:
+    """The release manifest of a version"""
     return json.loads((released_dir(data_root, merchant_id) / version / RELEASE_MANIFEST_FILE).read_text())
 
 
 def remove_last_delivery(data_root: Path) -> None:
+    """Take the newest delivery out of a data root"""
     deliveries = sorted((data_root / "deliveries" / MERCHANT).iterdir())
     shutil.rmtree(deliveries[LAST_DELIVERY_NUMBER])
 
@@ -73,10 +60,8 @@ def remove_last_delivery(data_root: Path) -> None:
 def first_releases(tmp_path_factory: pytest.TempPathFactory):
     """Publish the first release of every merchant once"""
     data_root = copy_deliveries(tmp_path_factory.mktemp("release") / "data")
-    digests_before = digest_files(data_root / "deliveries")
-    runs = {merchant: run_pipeline(data_root, merchant)[0] for merchant in merchants_partitions.get_partition_keys()}
-    assert digest_files(data_root / "deliveries") == digests_before
-    return data_root, runs
+    runs = run_every_merchant(run_pipeline, data_root)
+    return data_root, {merchant: result for merchant, (result, _) in runs.items()}
 
 
 @pytest.fixture
@@ -89,6 +74,7 @@ def published(first_releases, tmp_path):
 
 @pytest.mark.parametrize("merchant_id", merchants_partitions.get_partition_keys())
 def test_first_run_publishes_version_1(first_releases, merchant_id):
+    """The first run publishes a complete version 1"""
     data_root, runs = first_releases
     assert runs[merchant_id].success
     assert latest(data_root, merchant_id) == "v1"
@@ -105,6 +91,7 @@ def test_first_run_publishes_version_1(first_releases, merchant_id):
 
 
 def test_manifest_records_rejections_and_gaps_without_paths(first_releases):
+    """The manifest lists rejected deliveries and missing sequences, and holds no local paths"""
     data_root, _ = first_releases
     recorded = manifest(data_root, "v1", "m-1002")
     assert [r["delivery_id"] for r in recorded["rejected_deliveries"]] == ["d-20261007T234200Z", "d-20261010T024200Z"]
@@ -114,6 +101,7 @@ def test_manifest_records_rejections_and_gaps_without_paths(first_releases):
 
 
 def test_second_run_publishes_nothing(published):
+    """A run over unchanged deliveries publishes no new version"""
     before = digest_files(released_dir(published))
 
     result, messages = run_pipeline(published)
@@ -124,6 +112,7 @@ def test_second_run_publishes_nothing(published):
 
 
 def test_same_inputs_give_identical_files(first_releases, tmp_path):
+    """Two clean runs write byte-identical releases"""
     data_root = copy_deliveries(tmp_path / "data")
 
     assert run_pipeline(data_root)[0].success
@@ -132,6 +121,7 @@ def test_same_inputs_give_identical_files(first_releases, tmp_path):
 
 
 def test_changed_inputs_publish_a_new_version_and_keep_the_old_one(published):
+    """Changed deliveries publish version 2 and leave version 1 as it was"""
     first = digest_files(released_dir(published) / "v1")
     remove_last_delivery(published)
 

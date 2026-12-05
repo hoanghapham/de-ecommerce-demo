@@ -6,6 +6,7 @@ The pipeline runs against temporary copies of the data and the dbt project, neve
 import shutil
 from datetime import date
 from decimal import Decimal
+from functools import partial
 from pathlib import Path
 
 import dagster as dg
@@ -20,10 +21,10 @@ from de_ecommerce_demo.defs.input_checks import (
     input_checks,
 )
 from de_ecommerce_demo.defs.load import load
-from de_ecommerce_demo.defs.resources import DataRoot
 from de_ecommerce_demo.defs.views import EXCEPTIONS_FILE, views
-from de_ecommerce_demo.project import DATA_ROOT, DBT_PROJECT_DIR, merchants_partitions, parse_dbt_project
-from de_ecommerce_demo.utils import file_digest, read_json
+from de_ecommerce_demo.project import DBT_PROJECT_DIR, merchants_partitions, parse_dbt_project
+from de_ecommerce_demo.utils import read_json
+from tests.helpers import copy_deliveries, digest_files, run_assets, run_every_merchant
 
 VIEW_NAMES = ("daily_revenue", "article_performance", "stock_on_hand")
 VIEW_TESTS = {
@@ -38,34 +39,16 @@ def after_view_checks() -> None:
     """Stands in for the release, which a failed view check must block"""
 
 
-def digest_files(folder: Path) -> dict[str, str]:
-    return {str(path.relative_to(folder)): file_digest(path) for path in sorted(folder.rglob("*")) if path.is_file()}
-
-
-def copy_deliveries(data_root: Path) -> Path:
-    shutil.copytree(DATA_ROOT / "deliveries", data_root / "deliveries")
-    return data_root
-
-
-def run_pipeline(data_root: Path, merchant_id: str) -> tuple[dg.ExecuteInProcessResult, list[str]]:
-    """Return the run result and the messages it logged"""
-    with dg.DagsterInstance.ephemeral() as instance:
-        result = dg.materialize(
-            [admission, load, input_checks, views, after_view_checks],
-            partition_key=merchant_id,
-            resources={"data_root": DataRoot(path=str(data_root))},
-            instance=instance,
-            raise_on_error=False,
-        )
-        messages = [entry.user_message for entry in instance.all_logs(result.run_id)]
-    return result, messages
+run_pipeline = partial(run_assets, [admission, load, input_checks, views, after_view_checks])
 
 
 def view_checks(result: dg.ExecuteInProcessResult) -> dict[str, dg.AssetCheckEvaluation]:
+    """The checks on the views of a run, by name"""
     return {check.check_name: check for check in result.get_asset_check_evaluations() if check.asset_key != load.key}
 
 
 def reached_release(result: dg.ExecuteInProcessResult) -> bool:
+    """Whether a run got past the view checks"""
     return bool(result.asset_materializations_for_node("after_view_checks"))
 
 
@@ -80,13 +63,11 @@ def copy_dbt_project(folder: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
 def pipeline(tmp_path_factory: pytest.TempPathFactory):
     """Run every merchant over the delivered data once"""
     data_root = copy_deliveries(tmp_path_factory.mktemp("views") / "data")
-    digests_before = digest_files(data_root / "deliveries")
-    runs = {merchant: run_pipeline(data_root, merchant) for merchant in merchants_partitions.get_partition_keys()}
-    assert digest_files(data_root / "deliveries") == digests_before
-    return data_root, runs
+    return data_root, run_every_merchant(run_pipeline, data_root)
 
 
 def query(pipeline, merchant_id: str, sql: str) -> list[tuple]:
+    """Query the database of a merchant's first run"""
     data_root, runs = pipeline
     database = data_root / "work" / merchant_id / runs[merchant_id][0].run_id / "pipeline.duckdb"
     with duckdb.connect(database, read_only=True) as connection:
@@ -94,12 +75,17 @@ def query(pipeline, merchant_id: str, sql: str) -> list[tuple]:
 
 
 def exceptions_lines(pipeline, merchant_id: str) -> list[str]:
+    """The lines of a merchant's exceptions file"""
     return (pipeline[0] / "exceptions" / merchant_id / EXCEPTIONS_FILE).read_text().splitlines()
 
 
 @pytest.mark.parametrize("merchant_id", merchants_partitions.get_partition_keys())
-def test_the_three_views_build(pipeline, merchant_id):
-    assert pipeline[1][merchant_id][0].success
+def test_the_three_views_build_and_pass_every_check(pipeline, merchant_id):
+    """The views build per merchant, and no check blocks"""
+    result = pipeline[1][merchant_id][0]
+    assert result.success
+    assert set(view_checks(result)) == VIEW_TESTS
+    assert reached_release(result)
     for view in VIEW_NAMES:
         [(rows, merchants)] = query(pipeline, merchant_id, f"SELECT count(*), list(DISTINCT merchant_id) FROM {view}")
         assert rows > 0
@@ -107,6 +93,7 @@ def test_the_three_views_build(pipeline, merchant_id):
 
 
 def test_cancelled_order_is_not_counted(pipeline):
+    """A cancelled order adds nothing to the daily revenue"""
     [(status, order_date)] = query(
         pipeline,
         "m-1002",
@@ -125,6 +112,7 @@ def test_cancelled_order_is_not_counted(pipeline):
 
 
 def test_unknown_article_is_kept_and_flagged(pipeline):
+    """A sale of an unknown article stays in the views, flagged"""
     rows = query(
         pipeline,
         "m-1003",
@@ -135,6 +123,7 @@ def test_unknown_article_is_kept_and_flagged(pipeline):
 
 
 def test_exceptions_file_lists_the_unknown_line(pipeline):
+    """The exceptions file lists the line of the unknown article"""
     header, *lines = exceptions_lines(pipeline, "m-1003")
     assert header == "delivery_id,order_id,line_no,sku,qty,unit_price_net,unit_cost_net,status,order_date"
     [line] = lines
@@ -144,11 +133,13 @@ def test_exceptions_file_lists_the_unknown_line(pipeline):
 
 
 def test_unknown_article_line_is_logged_as_a_warning(pipeline):
+    """The unknown article line is logged as a warning"""
     messages = pipeline[1]["m-1003"][1]
     assert any("merchant=m-1003 step=views check=unknown_article_lines lines=1 share=" in m for m in messages)
 
 
 def test_resent_order_is_counted_once(pipeline):
+    """An order delivered twice is counted once, in its latest state"""
     assert query(
         pipeline,
         "m-1003",
@@ -163,6 +154,7 @@ def test_resent_order_is_counted_once(pipeline):
 
 
 def test_rerun_leaves_the_exceptions_file_identical(pipeline):
+    """A second run writes the same exceptions file"""
     data_root = pipeline[0]
     folder = data_root / "exceptions" / "m-1003"
     before = digest_files(folder)
@@ -170,14 +162,8 @@ def test_rerun_leaves_the_exceptions_file_identical(pipeline):
     assert digest_files(folder) == before
 
 
-@pytest.mark.parametrize("merchant_id", merchants_partitions.get_partition_keys())
-def test_every_view_check_runs_and_nothing_is_blocked(pipeline, merchant_id):
-    result = pipeline[1][merchant_id][0]
-    assert set(view_checks(result)) == VIEW_TESTS
-    assert reached_release(result)
-
-
 def test_the_unknown_article_gives_the_only_warnings(pipeline):
+    """The only view warnings concern the unknown article"""
     failed = {
         (merchant, name): check
         for merchant, (result, _) in pipeline[1].items()
@@ -190,22 +176,6 @@ def test_the_unknown_article_gives_the_only_warnings(pipeline):
         assert [row["sku"] for row in check.metadata["offending_keys"].value] == ["SKU-9999"]
 
 
-def test_failed_input_check_blocks_the_views(tmp_path):
-    data_root = copy_deliveries(tmp_path / "data")
-    # an altered file without a new manifest would be rejected at admission, so alter both
-    delivery = data_root / "deliveries" / "m-1002" / "d-20261001T233900Z"
-    orders, manifest = delivery / "orders.csv", delivery / "manifest.json"
-    old_digest = file_digest(orders)
-    orders.write_text(orders.read_text().replace(",paid,", ",PAID,", 1))
-    manifest.write_text(manifest.read_text().replace(old_digest, file_digest(orders)))
-
-    result, _ = run_pipeline(data_root, "m-1002")
-
-    assert not result.success
-    assert not result.asset_materializations_for_node("views")
-    assert not (data_root / "exceptions" / "m-1002").exists()
-
-
 @pytest.mark.parametrize(
     ("model", "original", "altered", "check"),
     [
@@ -216,24 +186,6 @@ def test_failed_input_check_blocks_the_views(tmp_path):
             "revenue_and_margin_match_deliveries",
         ),
         (
-            "daily_revenue",
-            "count(distinct order_id) as order_count",
-            "count(distinct order_id) + 1 as order_count",
-            "order_count_matches_deliveries",
-        ),
-        (
-            "article_performance",
-            "sum(qty)::bigint as quantity_sold",
-            "sum(qty)::bigint + 1 as quantity_sold",
-            "quantity_sold_matches_deliveries",
-        ),
-        (
-            "stock_on_hand",
-            "group by merchant_id, sku",
-            "where sku <> 'SKU-1001'\ngroup by merchant_id, sku",
-            "stock_on_hand_matches_movements",
-        ),
-        (
             "stock_on_hand",
             "    merchant_id,\n",
             "    'm-1001' as merchant_id,\n",
@@ -242,6 +194,7 @@ def test_failed_input_check_blocks_the_views(tmp_path):
     ],
 )
 def test_altered_view_fails_the_run_with_keys(tmp_path, monkeypatch, model, original, altered, check):
+    """A wrong view fails its check and stops the run"""
     project = copy_dbt_project(tmp_path / "dbt", monkeypatch)
     sql_path = project / "models" / f"{model}.sql"
     sql = sql_path.read_text()
@@ -259,6 +212,7 @@ def test_altered_view_fails_the_run_with_keys(tmp_path, monkeypatch, model, orig
 
 
 def test_too_many_unknown_articles_stop_the_run_after_the_exceptions_file(tmp_path, monkeypatch):
+    """Above the allowed share of unknown lines the run stops, with the exceptions file written"""
     project = copy_dbt_project(tmp_path / "dbt", monkeypatch)
     settings = project / "dbt_project.yml"
     settings.write_text(settings.read_text().replace("unknown_sku_error_share: 0.01", "unknown_sku_error_share: 0.001"))

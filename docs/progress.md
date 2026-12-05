@@ -179,3 +179,15 @@ The half-written release proof now compares the published files of all merchants
 At the user's request, a late delivery proof was added. Each merchant's delivery of sequence 2 is held back for a first run and added for a second one; it both updates earlier orders and is updated by later ones.
 
 The late delivery proof was removed again at the user's request. The instructions ask for no such proof, and as every run rebuilds from the deliveries present, the shuffled order proof covers results in any order.
+
+## 2026-12-05: test changes
+
+At the user's request, removed the admission test that the deliveries are not modified (the input check, view and release tests still compare digests) and the seeded defects for a fractional line number, a movement of a missing order and a line of an order from another delivery. No test seeds a referential integrity defect any more. Added seeded duplicate order and duplicate order line defects.
+
+At the user's request, overlapping tests were reduced: removed the view test of a failed input check (the seeded bad status covers it), kept two of the five altered views (revenue total and merchant isolation), and merged the two per-merchant view tests. The order count, quantity sold and stock reconciliation tests are no longer shown to catch an altered view.
+
+At the user's request, the test files each make their own runs; only their duplicated code is shared, in `tests/helpers.py`.
+
+## 2026-12-05: README draft
+
+At the user's request, the agent drafted `README.md` for the user to revise, without the half-page limit. This replaces the plan's statement that the user writes the README and reflection. `uv run pytest` passed (47 tests) and `uv run python scripts/prove_idempotency.py` passed all proofs before writing it.

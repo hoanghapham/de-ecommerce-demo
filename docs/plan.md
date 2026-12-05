@@ -256,7 +256,7 @@ Done when: the single script exits 0 and prints a pass or fail line for each pro
     - The full run must finish in well under a minute on a laptop. Measured without the release step: 28 s this way, against about 72 s with one `dg launch` per merchant
     - Do not run merchants in parallel, and do not merge the input checks and views dbt calls
 - [x] The pipeline command repeats all rejection alerts in a clearly marked block at the end of its output
-- [ ] Later, optional: trim the test suite's run time (close to 3 minutes). The five altered-view cases in `tests/test_views.py` each run the pipeline once; one or two are enough to show that a failed view check blocks the run. Trimming them loses the proof that each reconciliation test catches its own kind of error
+- [x] Optional: trim the test suite's run time by removing overlapping tests
 - [x] Provide a run overview showing, per merchant, each step's status and, for a failure, the step and reason. Keep run history between runs (set `DAGSTER_HOME`) so command-line runs appear in the UI
 - [x] Write install instructions to `docs/running.md`, including `uv sync` and `dbt deps`
 - [x] Add pipeline run instructions to `docs/running.md`: running the pipeline, the idempotency proof and the quality checks
