@@ -16,10 +16,10 @@ from pathlib import Path
 import dagster as dg
 
 from de_ecommerce_demo.definitions import defs
-from de_ecommerce_demo.project import DATA_ROOT, PROJECT_ROOT, merchants_partitions, parse_dbt_project
+from de_ecommerce_demo.defs.admission import ALERT_PREFIX
+from de_ecommerce_demo.project import DATA_ROOT, PROJECT_ROOT, ensure_dbt_manifest, merchants_partitions
 
 STEPS = ("admission", "load", "input_checks", "views", "release")
-ALERT_PREFIX = "[ALERT] "
 
 
 @dataclass
@@ -106,7 +106,7 @@ def collect_report(merchant_id: str, run: Future) -> MerchantReport:
 def run_every_merchant(data_root: Path) -> list[MerchantReport]:
     """Run all merchants at the same time and return their reports in partition order"""
     # parse the dbt project and create the instance storage once, so that the processes do not race to do it
-    parse_dbt_project()
+    ensure_dbt_manifest()
     with dg.DagsterInstance.get():
         pass
 

@@ -1,6 +1,7 @@
 """Quality checks on the accepted inputs: dbt tests on the loaded tables, run as asset checks."""
 
 import json
+from collections.abc import Iterator
 from pathlib import Path
 
 import dagster as dg
@@ -11,9 +12,9 @@ from de_ecommerce_demo.defs.resources import DataRoot
 from de_ecommerce_demo.project import (
     DUCKDB_FILE,
     dbt,
+    ensure_dbt_manifest,
     merchant_work_dir,
     merchants_partitions,
-    parse_dbt_project,
     staging_schema,
 )
 from de_ecommerce_demo.utils import read_json
@@ -26,7 +27,7 @@ SECONDS_BETWEEN_RETRIES = 2
 
 def load_input_tests() -> dict[str, dict]:
     """The dbt tests that read only the loaded tables, by unique id"""
-    manifest = read_json(parse_dbt_project())
+    manifest = read_json(ensure_dbt_manifest())
     return {
         unique_id: node
         for unique_id, node in manifest["nodes"].items()
@@ -125,7 +126,7 @@ def check_merchant_inputs(context: dg.AssetCheckExecutionContext, data_root: Pat
 
 
 @dg.multi_asset_check(specs=CHECK_SPECS)
-def input_checks(context: dg.AssetCheckExecutionContext, data_root: DataRoot):
+def input_checks(context: dg.AssetCheckExecutionContext, data_root: DataRoot) -> Iterator[dg.AssetCheckResult]:
     """dbt tests on the loaded inputs. A failed error test blocks the downstream assets."""
     try:
         results = check_merchant_inputs(context, Path(data_root.path))

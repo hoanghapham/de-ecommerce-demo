@@ -2,6 +2,14 @@ version: 2
 
 # Keys, measures and merchant isolation of the three views
 models:
+  - name: resolved_order_lines
+    columns:
+      - name: is_known_article
+        description: False when the sku is missing from the articles snapshot of the line's own delivery
+      - name: line_revenue_net
+        description: qty * unit_price_net
+      - name: line_margin_net
+        description: qty * (unit_price_net - unit_cost_net)
   - name: daily_revenue
     columns:
       - name: merchant_id

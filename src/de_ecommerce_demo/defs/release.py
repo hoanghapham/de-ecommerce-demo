@@ -24,6 +24,7 @@ STEP = "release"
 # Raise this when a change to the pipeline should publish a new release of unchanged inputs
 PIPELINE_VERSION = "3"
 LATEST_FILE = "LATEST"
+UNFINISHED_PREFIX = ".tmp-"
 RELEASE_MANIFEST_FILE = "release_manifest.json"
 VERSION_FOLDER = re.compile(r"v(\d+)")
 
@@ -157,7 +158,7 @@ def publish_merchant(
     merchant_dir.mkdir(parents=True, exist_ok=True)
 
     # Remove leftover temp folders
-    for leftover in merchant_dir.glob(".tmp-*"):
+    for leftover in merchant_dir.glob(f"{UNFINISHED_PREFIX}*"):
         shutil.rmtree(leftover)
 
     current_release_id = derive_release_id(admitted)
@@ -168,7 +169,7 @@ def publish_merchant(
     needs_publish = (latest is None) or (current_release_id != read_release_id(merchant_dir / latest))
 
     if needs_publish:
-        unfinished = merchant_dir / f".tmp-{context.run.run_id}"
+        unfinished = merchant_dir / f"{UNFINISHED_PREFIX}{context.run.run_id}"
         row_counts = write_release(work_dir, unfinished, current_release_id, admitted)
         version = move_to_next_version(merchant_dir, unfinished)
         try:

@@ -1,6 +1,7 @@
 """Views: build and check the merchant's tables with dbt, and export the lines with an unknown article."""
 
 import json
+from collections.abc import Iterator
 from pathlib import Path
 
 import dagster as dg
@@ -13,9 +14,9 @@ from de_ecommerce_demo.defs.resources import DataRoot
 from de_ecommerce_demo.project import (
     DUCKDB_FILE,
     dbt,
+    ensure_dbt_manifest,
     merchant_work_dir,
     merchants_partitions,
-    parse_dbt_project,
     staging_schema,
 )
 from de_ecommerce_demo.utils import read_json
@@ -80,7 +81,7 @@ def build_views(context: dg.AssetExecutionContext, data_root: Path) -> tuple[lis
             description=f"merchant={merchant_id} step={STEP} dbt did not run: {invocation.get_error()}",
             metadata={"merchant_id": merchant_id, "step": STEP, "check": "dbt_build"},
         ) from error
-    nodes = read_json(parse_dbt_project())["nodes"]
+    nodes = read_json(ensure_dbt_manifest())["nodes"]
     results_by_name = {nodes[result["unique_id"]]["name"]: result for result in results}
     failed = {
         name: str(result["message"])
@@ -119,7 +120,7 @@ def build_views(context: dg.AssetExecutionContext, data_root: Path) -> tuple[lis
 
 
 @dbt_assets(
-    manifest=parse_dbt_project(),
+    manifest=ensure_dbt_manifest(),
     partitions_def=merchants_partitions,
     name=STEP,
     # the models and every test that reads one; the tests on the sources alone are the input checks
@@ -129,7 +130,7 @@ def build_views(context: dg.AssetExecutionContext, data_root: Path) -> tuple[lis
         settings=DagsterDbtTranslatorSettings(enable_duplicate_source_asset_keys=True)
     ),
 )
-def views(context: dg.AssetExecutionContext, data_root: DataRoot):
+def views(context: dg.AssetExecutionContext, data_root: DataRoot) -> Iterator:
     """The merchant's resolved order lines and result tables, checked by the dbt tests on them"""
     try:
         events, failed = build_views(context, Path(data_root.path))

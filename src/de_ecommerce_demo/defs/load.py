@@ -44,6 +44,7 @@ TABLE_COLUMNS = {
         "order_id": "VARCHAR",
     },
 }
+STEP = "load"
 DELIVERY_FOLDER_FORMAT = "d-%Y%m%dT%H%M%SZ"
 MAX_RETRIES = 3
 SECONDS_BETWEEN_RETRIES = 2
@@ -123,7 +124,7 @@ def load_merchant(context: dg.AssetExecutionContext, data_root: Path, delivery_i
             table: connection.execute(f"SELECT count(*) FROM {schema}.{table}").fetchone()[0] for table in TABLE_COLUMNS
         }
 
-    context.log.info(f"merchant={merchant_id} step=load deliveries={len(delivery_ids)} loaded_rows={row_counts}")
+    context.log.info(f"merchant={merchant_id} step={STEP} deliveries={len(delivery_ids)} loaded_rows={row_counts}")
     return dg.MaterializeResult(
         metadata={
             "deliveries": len(delivery_ids),
@@ -144,18 +145,18 @@ def load(context: dg.AssetExecutionContext, data_root: DataRoot, admitted: Admis
     try:
         return load_merchant(context, Path(data_root.path), admitted.delivery_ids)
     except (OSError, duckdb.IOException) as error:
-        failure = f"merchant={context.partition_key} step=load failed: {error}"
+        failure = f"merchant={context.partition_key} step={STEP} failed: {error}"
         context.log.error(failure)
         if context.retry_number < MAX_RETRIES:
             raise dg.RetryRequested(max_retries=MAX_RETRIES, seconds_to_wait=SECONDS_BETWEEN_RETRIES) from error
         raise dg.Failure(
             description=failure,
-            metadata={"merchant_id": context.partition_key, "step": "load", "check": "file_or_database_access"},
+            metadata={"merchant_id": context.partition_key, "step": STEP, "check": "file_or_database_access"},
         ) from error
     except duckdb.Error as error:
-        failure = f"merchant={context.partition_key} step=load failed: {error}"
+        failure = f"merchant={context.partition_key} step={STEP} failed: {error}"
         context.log.error(failure)
         raise dg.Failure(
             description=failure,
-            metadata={"merchant_id": context.partition_key, "step": "load", "check": "load_into_duckdb"},
+            metadata={"merchant_id": context.partition_key, "step": STEP, "check": "load_into_duckdb"},
         ) from error

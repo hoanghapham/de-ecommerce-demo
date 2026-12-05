@@ -19,6 +19,8 @@ from de_ecommerce_demo.utils import (
     read_manifest,
 )
 
+STEP = "admission"
+ALERT_PREFIX = "[ALERT] "
 DECISION_FILE = "decision.json"
 MAX_RETRIES = 3
 SECONDS_BETWEEN_RETRIES = 2
@@ -38,7 +40,7 @@ class AdmissionResult:
         return [delivery["delivery_id"] for delivery in self.accepted]
 
 
-def generate_merchant_delivery_decicions(merchant_dir: Path) -> list[DeliveryDecision]:
+def decide_merchant_deliveries(merchant_dir: Path) -> list[DeliveryDecision]:
     """Walk through the list of deliveries of a merchant, and generate the admission decision for each"""
     # Sort deliveries by arrival time
     delivery_dirs = sorted(path for path in merchant_dir.iterdir() if path.is_dir() and not path.name.startswith("."))
@@ -104,7 +106,7 @@ def log_decision(
 ) -> None:
     """Log one decision. A rejection that is not a duplicate is an alert."""
     subject = (
-        f"merchant={decision.merchant_id} step=admission "
+        f"merchant={decision.merchant_id} step={STEP} "
         f"delivery={decision.delivery_id} batch_id={decision.batch_id} "
         f"sequence={decision.sequence}"
     )
@@ -115,7 +117,7 @@ def log_decision(
         context.log.warning(f"{subject} rejected. Reasons: {reasons}. Record: {decision_record_path}")
     else:
         # TODO: Can add Slack alert here
-        context.log.error(f"[ALERT] {subject} rejected: {reasons}. Record: {decision_record_path}")
+        context.log.error(f"{ALERT_PREFIX}{subject} rejected: {reasons}. Record: {decision_record_path}")
 
 
 def admit_merchant(context: dg.AssetExecutionContext, data_root: Path) -> dg.MaterializeResult:
@@ -126,16 +128,14 @@ def admit_merchant(context: dg.AssetExecutionContext, data_root: Path) -> dg.Mat
     rejected_dir = data_root / "rejected" / merchant_id
 
     # Generate decisions and filter
-    decisions = generate_merchant_delivery_decicions(merchant_dir)
+    decisions = decide_merchant_deliveries(merchant_dir)
     admitted = sorted((d for d in decisions if d.accepted), key=lambda d: (d.sequence, d.delivery_id))
     rejected = [d for d in decisions if not d.accepted]
     duplicates = [d for d in rejected if d.duplicate_of]
 
-    # Copy accepted and rejected deliveries to respective dirs
     rebuild_staging(merchant_dir, staging_dir, admitted)
     rebuild_rejected(merchant_dir, rejected_dir, rejected)
 
-    # Log decisions
     for decision in decisions:
         record = rejected_dir / decision.delivery_id / DECISION_FILE
         log_decision(context, decision, str(record.relative_to(data_root.parent)))
@@ -143,11 +143,11 @@ def admit_merchant(context: dg.AssetExecutionContext, data_root: Path) -> dg.Mat
     missing_sequences = find_missing_sequences(decisions)
     if missing_sequences:
         context.log.warning(
-            f"merchant={merchant_id} step=admission check=sequence_gaps missing sequences: {missing_sequences}"
+            f"merchant={merchant_id} step={STEP} check=sequence_gaps missing sequences: {missing_sequences}"
         )
 
     context.log.info(
-        f"merchant={merchant_id} step=admission deliveries={len(decisions)} "
+        f"merchant={merchant_id} step={STEP} deliveries={len(decisions)} "
         f"admitted={len(admitted)} rejected={len(rejected)} duplicates={len(duplicates)}"
     )
 
@@ -180,7 +180,7 @@ def admission(context: dg.AssetExecutionContext, data_root: DataRoot) -> dg.Mate
     try:
         return admit_merchant(context, Path(data_root.path))
     except OSError as error:
-        failure = f"merchant={context.partition_key} step=admission failed: {error}"
+        failure = f"merchant={context.partition_key} step={STEP} failed: {error}"
         context.log.error(failure)
         if context.retry_number < MAX_RETRIES:
             raise dg.RetryRequested(max_retries=MAX_RETRIES, seconds_to_wait=SECONDS_BETWEEN_RETRIES) from error
@@ -188,7 +188,7 @@ def admission(context: dg.AssetExecutionContext, data_root: DataRoot) -> dg.Mate
             description=failure,
             metadata={
                 "merchant_id": context.partition_key,
-                "step": "admission",
+                "step": STEP,
                 "check": "file_access",
                 "offending_keys": str(error.filename),
             },

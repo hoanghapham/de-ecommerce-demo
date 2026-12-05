@@ -4,7 +4,7 @@ All commands are run from the repository root. Everything runs locally.
 
 ## Install
 
-You need [uv](https://docs.astral.sh/uv/) and Python 3.12 (tested; `pyproject.toml` allows up to 3.14). The first install downloads the Python packages and the `dbt_utils` package.
+You need [uv](https://docs.astral.sh/uv/) and Python 3.12. The first install downloads the Python packages and the `dbt_utils` package.
 
 ```sh
 uv sync

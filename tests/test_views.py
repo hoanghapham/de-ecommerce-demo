@@ -22,14 +22,14 @@ from de_ecommerce_demo.defs.input_checks import (
 )
 from de_ecommerce_demo.defs.load import load
 from de_ecommerce_demo.defs.views import EXCEPTIONS_FILE, views
-from de_ecommerce_demo.project import DBT_PROJECT_DIR, merchants_partitions, parse_dbt_project
+from de_ecommerce_demo.project import DBT_PROJECT_DIR, DUCKDB_FILE, ensure_dbt_manifest, merchants_partitions
 from de_ecommerce_demo.utils import read_json
 from tests.helpers import copy_deliveries, digest_files, run_assets, run_every_merchant
 
 VIEW_NAMES = ("daily_revenue", "article_performance", "stock_on_hand")
 VIEW_TESTS = {
     node["name"]
-    for node in read_json(parse_dbt_project())["nodes"].values()
+    for node in read_json(ensure_dbt_manifest())["nodes"].values()
     if node["resource_type"] == "test" and node["name"] not in {test["name"] for test in INPUT_TESTS.values()}
 }
 
@@ -69,7 +69,7 @@ def pipeline(tmp_path_factory: pytest.TempPathFactory):
 def query(pipeline, merchant_id: str, sql: str) -> list[tuple]:
     """Query the database of a merchant's first run"""
     data_root, runs = pipeline
-    database = data_root / "work" / merchant_id / runs[merchant_id][0].run_id / "pipeline.duckdb"
+    database = data_root / "work" / merchant_id / runs[merchant_id][0].run_id / DUCKDB_FILE
     with duckdb.connect(database, read_only=True) as connection:
         return connection.execute(sql).fetchall()
 

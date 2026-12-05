@@ -29,8 +29,8 @@ def staging_schema(merchant_id: str) -> str:
     return f"staging_{merchant_id.replace('-', '_')}"
 
 
-def parse_dbt_project() -> Path:
-    """Path of the dbt manifest, parsing the project again only if it changed.
+def ensure_dbt_manifest() -> Path:
+    """Path of an up-to-date dbt manifest, parsing the project again only if it changed.
 
     Every process of a run loads the definitions, and a parse takes seconds.
     """

@@ -8,16 +8,15 @@ import hashlib
 import json
 from dataclasses import dataclass
 from pathlib import Path
+from typing import Any
 
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
 MANIFEST_NAME = "manifest.json"
-REQUIRED_FILES = frozenset(
-    {"orders.csv", "order_lines.csv", "articles.csv", "stock_movements.csv"}
-)
+REQUIRED_FILES = frozenset({"orders.csv", "order_lines.csv", "articles.csv", "stock_movements.csv"})
 
 
-def read_json(path: Path | str):
+def read_json(path: Path | str) -> Any:
     """Parse a UTF-8 JSON file"""
     with open(path, encoding="utf-8") as f:
         data = json.load(f)
@@ -29,7 +28,7 @@ class ManifestFile(BaseModel):
 
     model_config = ConfigDict(strict=True, frozen=True)
 
-    # Check filename having no slashes or leading dot
+    # A file name has no slashes and no leading dot
     name: str = Field(pattern=r"^[^./\\][^/\\]*$")
     rows: int
     sha256: str
@@ -64,9 +63,7 @@ class DeliveryDecision:
     same delivery always gets the same reasons.
     """
 
-    merchant_id: (
-        str  # merchant folder the delivery was found in, not the manifest's claim
-    )
+    merchant_id: str  # merchant folder the delivery was found in, not the manifest's claim
     delivery_id: str  # name of the delivery folder
     batch_id: str | None  # None when the manifest is unusable
     sequence: int | None  # None when the manifest is unusable
@@ -113,38 +110,26 @@ def delivery_check_valid_merchant(delivery_dir: Path, manifest: Manifest) -> boo
     return manifest.merchant_id == delivery_dir.parent.name
 
 
-def delivery_check_files_matched_manifest(
-    delivery_dir: Path, manifest: Manifest
-) -> list[str]:
+def delivery_check_files_matched_manifest(delivery_dir: Path, manifest: Manifest) -> list[str]:
     """Compare the files of a delivery with the manifest and return mismatch messages, including:
     - Required files not listed in the manifest
-    - Files listed in the manifest but mssing
+    - Files listed in the manifest but missing
     - Files present in the dir but not listed in the manifest
     """
     listed = {entry.name for entry in manifest.files}
     present = {
-        path.name
-        for path in delivery_dir.iterdir()
-        if path.name != MANIFEST_NAME and not path.name.startswith(".")
+        path.name for path in delivery_dir.iterdir() if path.name != MANIFEST_NAME and not path.name.startswith(".")
     }
     missing = {name for name in listed if not (delivery_dir / name).is_file()}
 
     return (
-        [
-            f"{name} is not listed in the manifest"
-            for name in sorted(REQUIRED_FILES - listed)
-        ]
+        [f"{name} is not listed in the manifest" for name in sorted(REQUIRED_FILES - listed)]
         + [f"{name} is listed in the manifest but missing" for name in sorted(missing)]
-        + [
-            f"{name} is present but not listed in the manifest"
-            for name in sorted(present - listed)
-        ]
+        + [f"{name} is present but not listed in the manifest" for name in sorted(present - listed)]
     )
 
 
-def decide_delivery_admission(
-    delivery_dir: Path, earlier_admitted: dict[str, Manifest]
-) -> DeliveryDecision:
+def decide_delivery_admission(delivery_dir: Path, earlier_admitted: dict[str, Manifest]) -> DeliveryDecision:
     """Decide if we accept a delivery, and collect reasons to reject it.
 
     Parameters
@@ -195,9 +180,7 @@ def decide_delivery_admission(
                 )
 
             if not file_check_matching_digest(csv_path, entry.sha256):
-                reasons.append(
-                    f"{entry.name} sha256 mismatch: manifest {entry.sha256}, file {file_digest(csv_path)}"
-                )
+                reasons.append(f"{entry.name} sha256 mismatch: manifest {entry.sha256}, file {file_digest(csv_path)}")
 
         # Only a delivery that passed every check above can be a duplicate
         if not reasons:

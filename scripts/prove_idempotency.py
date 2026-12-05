@@ -17,7 +17,7 @@ import random
 import shutil
 import sys
 import warnings
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
 from concurrent.futures import ProcessPoolExecutor
 from dataclasses import dataclass
 from pathlib import Path
@@ -54,7 +54,7 @@ FAIL = "\033[1;31mFAIL\033[0m" if IN_TERMINAL else "FAIL"
 
 @dataclass(frozen=True)
 class RunOutcome:
-    """Run outcome object for a run"""
+    """What a proof reads from a run"""
 
     success: bool
     published: bool  # False when skipped or when the run failed
@@ -88,12 +88,12 @@ def run_shuffled(data_root: Path, merchant_id: str, seed: int) -> RunOutcome:
     list_folder = Path.iterdir
     load_in_order = load_module.load_merchant
 
-    def list_folder_shuffled(folder: Path):
+    def list_folder_shuffled(folder: Path) -> Iterator[Path]:
         entries = list(list_folder(folder))
         shuffler.shuffle(entries)
         return iter(entries)
 
-    def load_shuffled(context, root: Path, delivery_ids: list[str]):
+    def load_shuffled(context: dg.AssetExecutionContext, root: Path, delivery_ids: list[str]) -> dg.MaterializeResult:
         return load_in_order(context, root, shuffler.sample(delivery_ids, len(delivery_ids)))
 
     with patch.object(Path, "iterdir", list_folder_shuffled), patch.object(load_module, "load_merchant", load_shuffled):
@@ -106,7 +106,7 @@ def run_pipeline_with_failing_release(data_root: Path, merchant_id: str) -> RunO
     first_view = next(iter(release_module.VIEWS))
 
     # fails the same way in every retry
-    def export_first_view_only(connection, view: str, folder: Path):
+    def export_first_view_only(connection: duckdb.DuckDBPyConnection, view: str, folder: Path) -> dict:
         if view != first_view:
             raise OSError("injected failure in the middle of the release")
         return export_view(connection, view, folder)
@@ -115,7 +115,9 @@ def run_pipeline_with_failing_release(data_root: Path, merchant_id: str) -> RunO
         return run_pipeline(data_root, merchant_id)
 
 
-def run_all(pool: ProcessPoolExecutor, function: Callable, data_root: Path, *args) -> dict[str, RunOutcome]:
+def run_all(
+    pool: ProcessPoolExecutor, function: Callable[..., RunOutcome], data_root: Path, *args: object
+) -> dict[str, RunOutcome]:
     """Run a function for every merchant in parallel and return its outcome per merchant"""
     futures = {merchant: pool.submit(function, data_root, merchant, *args) for merchant in MERCHANTS}
     return {merchant: future.result() for merchant, future in futures.items()}
@@ -143,7 +145,8 @@ def digest_files(folder: Path) -> dict[str, str]:
     return {
         str(path.relative_to(folder)): file_digest(path)
         for path in sorted(folder.rglob("*"))
-        if path.is_file() and not any(part.startswith(".tmp-") for part in path.relative_to(folder).parts)
+        if path.is_file()
+        and not any(part.startswith(release_module.UNFINISHED_PREFIX) for part in path.relative_to(folder).parts)
     }
 
 
@@ -189,22 +192,15 @@ def prove_second_run_changes_nothing(pool: ProcessPoolExecutor, baseline: Path) 
     """Prove that running the pipeline a second time with the same input changes nothing"""
     data_root = copy_data_root(baseline, "twice")
 
-    # Read current release data for each merchant
     releases = {merchant: read_latest_release(data_root, merchant) for merchant in PUBLISHING_MERCHANTS}
 
-    # Run the pipeline for all merchants and assert outcomes
     for merchant, outcome in run_all(pool, run_pipeline, data_root).items():
         if merchant == BLOCKED_MERCHANT:
             assert_blocked(data_root, outcome)
             continue
 
-        # Assert the second run is successful
         assert outcome.success, f"{merchant}: second run failed"
-
-        # Assert the second run does not publish new data
         assert not outcome.published, f"{merchant}: second run unexpectedly published a new version"
-
-        # Assert a consumer still reads the same release
         release_id, contents = read_latest_release(data_root, merchant)
         expected_id, expected_contents = releases[merchant]
         assert release_id == expected_id, f"{merchant}: Second run changed the release_id"
@@ -293,7 +289,7 @@ def prove_a_half_written_release_is_not_visible(pool: ProcessPoolExecutor, basel
     assert not outcome.success, f"{merchant}: the run unexpectedly succeeded despite the injected failure"
 
     # Assert the release really stopped halfway: one view is written in a temporary folder
-    unfinished = list(merchant_dir.glob(".tmp-*/*.parquet"))
+    unfinished = list(merchant_dir.glob(f"{release_module.UNFINISHED_PREFIX}*/*.parquet"))
     assert len(unfinished) == 1, f"{merchant}: expected an incomplete release with one Parquet file, found {unfinished}"
 
     # Assert LATEST and the version folders of all merchants are unchanged, including those of the others

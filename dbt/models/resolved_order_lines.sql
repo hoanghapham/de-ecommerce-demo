@@ -3,18 +3,10 @@
 --          merchant. Read by daily_revenue, article_performance and the unknown-article
 --          exceptions file.
 --
--- CTEs (resolution happens here):
---   latest_orders    one row per order_id: newest updated_at, then highest sequence.
---                    Keeps order_date, status and the winning delivery_id
---   latest_lines     the order_lines of each order's winning delivery only
+-- The latest version of an order has the newest updated_at, then the highest sequence. Only the
+-- lines of the delivery holding that version are kept.
 --
 -- Grain: one row per order_id and line_no.
---
--- Added columns:
---   is_known_article   false when the sku is missing from the articles snapshot of the
---                      line's own delivery
---   line_revenue_net   qty * unit_price_net
---   line_margin_net    qty * (unit_price_net - unit_cost_net)
 --
 -- Rules:
 --   - Price and cost are those captured on the line, not the current article prices.

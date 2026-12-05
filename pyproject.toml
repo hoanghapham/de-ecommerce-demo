@@ -29,9 +29,6 @@ directory_type = "project"
 
 [tool.dg.project]
 root_module = "de_ecommerce_demo"
-registry_modules = [
-    "de_ecommerce_demo.components.*",
-]
 
 [tool.ruff]
 line-length = 120
@@ -58,10 +55,8 @@ select = [
     "N",  # naming conventions
 ]
 ignore = [
-    "F401", # Unused import
     "E501", # line too long
     "B008", # function call in argument defaults
-    "D400", # first line in docstring should end with period
 ]
 fixable = ["ALL"]
 extend-select = [

@@ -219,3 +219,9 @@ At the user's request, the `release` pool was removed, so that writes of differe
 At the user's request, `scripts/run_pipeline.py` runs one process per merchant instead of one merchant after another. This replaces the earlier sequential decision, including the note about `run_pipeline.py` above. The parent process parses the dbt project and opens the Dagster instance once before starting the workers. A run that raises, or whose process dies, is reported in the overview; a dead process also fails the runs still pending in the pool. Log lines of the merchants are interleaved.
 
 A run from empty output with an empty `DAGSTER_HOME` took 15.2 s on a 10-core laptop (previously about 31 s). It published `m-1001` and `m-1003` and exited non-zero because `m-1002` is blocked. `uv run pytest` passed (47 tests) and definitions load. The idempotency proof was not rerun; it does not use this script.
+
+## 2026-12-05: clean-code quick wins
+
+At the user's request, applied the quick wins of a clean-code review: renamed `generate_merchant_delivery_decicions` to `decide_merchant_deliveries` and `parse_dbt_project` to `ensure_dbt_manifest`; shared `ALERT_PREFIX`, `UNFINISHED_PREFIX`, `STEP`, `DUCKDB_FILE` and `MANIFEST_NAME`; fixed comments and added type hints; removed the unused `registry_modules` entry and the `F401` and `D400` ignores from `pyproject.toml`. The column descriptions of `resolved_order_lines` moved from the model header to `views.yml`. `PIPELINE_VERSION` was not raised, as releases do not change. At the user's request, `reproduce.py` and `redelivery.py` under `ai-journey/triage/m-1002-B007/work/` use the new name too.
+
+`uv run pytest` passed (47 tests), definitions load and the five idempotency proofs passed.

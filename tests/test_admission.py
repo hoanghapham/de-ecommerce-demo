@@ -10,7 +10,7 @@ from pathlib import Path
 import dagster as dg
 import pytest
 
-from de_ecommerce_demo.defs.admission import DECISION_FILE, admission
+from de_ecommerce_demo.defs.admission import ALERT_PREFIX, DECISION_FILE, admission
 from de_ecommerce_demo.defs.resources import DataRoot
 from de_ecommerce_demo.project import PROJECT_ROOT, merchants_partitions
 from tests.helpers import copy_deliveries
@@ -68,7 +68,7 @@ def run_admission(data_root: Path, merchant_id: str) -> MerchantRun:
     return MerchantRun(
         admitted_ids=result.output_for_node("admission").delivery_ids,
         missing_sequences=metadata["missing_sequences"].value,
-        alerts=[message for message in messages if message.startswith("[ALERT] ")],
+        alerts=[message for message in messages if message.startswith(ALERT_PREFIX)],
     )
 
 

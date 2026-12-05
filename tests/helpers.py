@@ -9,7 +9,7 @@ import dagster as dg
 
 from de_ecommerce_demo.defs.resources import DataRoot
 from de_ecommerce_demo.project import DATA_ROOT, merchants_partitions
-from de_ecommerce_demo.utils import file_digest
+from de_ecommerce_demo.utils import MANIFEST_NAME, file_digest
 
 
 def copy_deliveries(data_root: Path) -> Path:
@@ -51,7 +51,7 @@ def edit_delivery_file(delivery_dir: Path, file_name: str, edit: Callable[[list[
     lines = edit(path.read_text().splitlines())
     path.write_text("\n".join(lines) + "\n")
 
-    manifest_path = delivery_dir / "manifest.json"
+    manifest_path = delivery_dir / MANIFEST_NAME
     manifest = json.loads(manifest_path.read_text())
     [entry] = [entry for entry in manifest["files"] if entry["name"] == file_name]
     entry.update(rows=len(lines) - 1, sha256=file_digest(path))
