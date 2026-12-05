@@ -7,8 +7,8 @@ with latest_orders as (
         merchant_id,
         order_id,
         arg_max(
-            {'delivery_id': delivery_id, 'status': status, 'order_date': order_date::date},
-            (updated_at::timestamptz, sequence, delivery_id)
+            {'delivery_id': delivery_id, 'status': status, 'order_date': order_date},
+            (updated_at, sequence, delivery_id)
         ) as latest
     from {{ source('staging', 'orders') }}
     group by merchant_id, order_id

@@ -1,7 +1,7 @@
 version: 2
 
-# One schema per merchant, filled by the load asset. All columns are loaded as text,
-# so that type errors are reported by these tests instead of failing the load.
+# One schema per merchant, filled by the load asset with typed columns.
+# A value that does not convert fails the load.
 sources:
   - name: staging
     schema: "{{ var('merchant_schema') }}"
@@ -31,24 +31,12 @@ sources:
             data_tests:
               - not_null:
                   name: orders_order_id_not_null
-          - name: order_date
-            data_tests:
-              - parses_as:
-                  name: orders_order_date_parses
-                  arguments:
-                    data_type: date
           - name: status
             data_tests:
               - only_values:
                   name: orders_status_accepted
                   arguments:
                     values: [open, paid, shipped, cancelled]
-          - name: updated_at
-            data_tests:
-              - parses_as:
-                  name: orders_updated_at_parses
-                  arguments:
-                    data_type: timestamptz
       - name: order_lines
         description: Order lines as sent in each delivery
         data_tests:
@@ -77,10 +65,6 @@ sources:
             data_tests:
               - not_null:
                   name: order_lines_line_no_not_null
-              - parses_as:
-                  name: order_lines_line_no_parses
-                  arguments:
-                    data_type: integer
           - name: sku
             data_tests:
               # warning only: the 1% error threshold applies to the resolved lines, in the view checks
@@ -92,24 +76,6 @@ sources:
                     severity: warn
               - not_null:
                   name: order_lines_sku_not_null
-          - name: qty
-            data_tests:
-              - parses_as:
-                  name: order_lines_qty_parses
-                  arguments:
-                    data_type: integer
-          - name: unit_price_net
-            data_tests:
-              - parses_as:
-                  name: order_lines_unit_price_net_parses
-                  arguments:
-                    data_type: "decimal(10, 2)"
-          - name: unit_cost_net
-            data_tests:
-              - parses_as:
-                  name: order_lines_unit_cost_net_parses
-                  arguments:
-                    data_type: "decimal(10, 2)"
       - name: articles
         description: Article snapshot of each delivery
         data_tests:
@@ -130,18 +96,6 @@ sources:
             data_tests:
               - not_null:
                   name: articles_sku_not_null
-          - name: list_price_net
-            data_tests:
-              - parses_as:
-                  name: articles_list_price_net_parses
-                  arguments:
-                    data_type: "decimal(10, 2)"
-          - name: purchase_price_net
-            data_tests:
-              - parses_as:
-                  name: articles_purchase_price_net_parses
-                  arguments:
-                    data_type: "decimal(10, 2)"
       - name: stock_movements
         description: Append-only stock movements
         data_tests:
@@ -174,18 +128,6 @@ sources:
                     severity: warn
               - not_null:
                   name: stock_movements_sku_not_null
-          - name: moved_at
-            data_tests:
-              - parses_as:
-                  name: stock_movements_moved_at_parses
-                  arguments:
-                    data_type: timestamptz
-          - name: qty_delta
-            data_tests:
-              - parses_as:
-                  name: stock_movements_qty_delta_parses
-                  arguments:
-                    data_type: integer
           - name: reason
             data_tests:
               - only_values:

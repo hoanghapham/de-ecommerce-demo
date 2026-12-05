@@ -8,7 +8,7 @@ with ordered as (
 ),
 
 sold as (
-    select merchant_id, order_id, sku, -sum(qty_delta::integer) as sale_qty
+    select merchant_id, order_id, sku, -sum(qty_delta) as sale_qty
     from {{ source('staging', 'stock_movements') }}
     where reason = 'sale'
     group by all

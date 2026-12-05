@@ -157,7 +157,7 @@ Done when: Implementation for Admission is done when running it over the 32 deli
 Runs after admission and before transformation, per merchant. Write the checks as dbt tests against the data loaded into DuckDB. An `error` blocks that merchant's transformation and release; a `warn` is logged and the run continues. Every failure reports the merchant, the check and the offending keys.
 
 - [x] Set up the dbt project and run its tests from Dagster through `dagster-dbt`; a failing `error` test must block the later steps
-- [x] Load the accepted files to a staging schema in duckdb, one schema - one tenant. Each file is appended to a corresponding table, with  `merchant_id`, `delivery_id`, `delivered_at` (parse the timestamp in the delivery dir), and the manifest's `sequence`
+- [x] Load the accepted files to a staging schema in duckdb, one schema - one tenant, with typed columns (a value that does not convert fails the load). Each file is appended to a corresponding table, with  `merchant_id`, `delivery_id`, `delivered_at` (parse the timestamp in the delivery dir), and the manifest's `sequence`
 - [x] Load each admitted delivery's expected row counts from its manifest (`delivery_id`, file name, `rows`) into the same schema, for the completeness check
 - [x] Declare the loaded tables as dbt sources
 - [x] Pass the merchant's schema, DuckDB path and dbt target path to dbt per partition. Each run uses its own target path
@@ -172,7 +172,7 @@ Runs after admission and before transformation, per merchant. Write the checks a
 | `order_lines.sku > articles.sku` | The article is in the same delivery's snapshot. The 1% error threshold is applied in the views quality check, on resolved lines | warn |
 | `stock_movements.sku > articles.sku` | The article is in the same delivery's snapshot. The share is measured per merchant over all accepted movements | warn; error above 1% |
 | `stock_movements.order_id > orders.order_id` | When filled, the order is in the same delivery | error |
-| Schema and types | Expected columns present; dates, timestamps, integers and decimals parse | error |
+| Schema | Expected columns present | error |
 | Not null | ID fields: `merchant_id`, `delivery_id`, `order_id`, `line_no`, `sku`, `movement_id`. `stock_movements.order_id` may be null | error |
 | Accepted values | `status`: `open`, `paid`, `shipped`, `cancelled`. `reason`: `sale`, `cancellation`, `goods_receipt` | error |
 | Line price and cost against articles | `unit_price_net` and `unit_cost_net` each match a value the article had in a snapshot up to that delivery, by `sequence`. Comparing only with the current snapshot would flag the valid line of `m-1002-O00061`. Unknown articles are skipped | warn |

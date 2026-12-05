@@ -191,3 +191,9 @@ At the user's request, the test files each make their own runs; only their dupli
 ## 2026-12-05: README draft
 
 At the user's request, the agent drafted `README.md` for the user to revise, without the half-page limit. This replaces the plan's statement that the user writes the README and reflection. `uv run pytest` passed (47 tests) and `uv run python scripts/prove_idempotency.py` passed all proofs before writing it.
+
+## 2026-12-05: typed load
+
+At the user's request, the load creates typed columns (`DATE`, `TIMESTAMPTZ`, `INTEGER`, `DECIMAL(10, 2)`, otherwise `VARCHAR`) and passes the types to `read_csv`. This replaces the decision to load every column as text. The types were chosen from the delivered CSVs. The `parses_as` tests and the casts in the models and tests were removed. `PIPELINE_VERSION` is now `2`.
+
+Accepted by the user: a value that does not convert fails the `load` step instead of a named check, and extra decimals or a fractional integer are rounded without an error. Nothing in the delivered data does either. Added this to the key decisions in `README.md`.

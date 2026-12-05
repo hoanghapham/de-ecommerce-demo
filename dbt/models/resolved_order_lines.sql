@@ -22,11 +22,11 @@
 --   - Keep money as decimals.
 
 with latest_orders as (
-    select merchant_id, order_id, order_date::date as order_date, status, delivery_id
+    select merchant_id, order_id, order_date, status, delivery_id
     from {{ source('staging', 'orders') }}
     qualify row_number() over (
         partition by merchant_id, order_id
-        order by updated_at::timestamptz desc, sequence desc, delivery_id desc
+        order by updated_at desc, sequence desc, delivery_id desc
     ) = 1
 ),
 
@@ -35,11 +35,11 @@ latest_lines as (
         lines.merchant_id,
         lines.delivery_id,
         lines.order_id,
-        lines.line_no::integer as line_no,
+        lines.line_no,
         lines.sku,
-        lines.qty::integer as qty,
-        lines.unit_price_net::decimal(10, 2) as unit_price_net,
-        lines.unit_cost_net::decimal(10, 2) as unit_cost_net,
+        lines.qty,
+        lines.unit_price_net,
+        lines.unit_cost_net,
         latest_orders.status,
         latest_orders.order_date
     from {{ source('staging', 'order_lines') }} as lines

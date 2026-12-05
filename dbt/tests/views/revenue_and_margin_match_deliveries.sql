@@ -7,8 +7,8 @@ with latest_orders as (
         merchant_id,
         order_id,
         arg_max(
-            {'delivery_id': delivery_id, 'status': status, 'order_date': order_date::date},
-            (updated_at::timestamptz, sequence, delivery_id)
+            {'delivery_id': delivery_id, 'status': status, 'order_date': order_date},
+            (updated_at, sequence, delivery_id)
         ) as latest
     from {{ source('staging', 'orders') }}
     group by merchant_id, order_id
@@ -24,9 +24,9 @@ counted_lines as (
     select
         merchant_id,
         sku,
-        qty::integer as qty,
-        unit_price_net::decimal(10, 2) as unit_price_net,
-        unit_cost_net::decimal(10, 2) as unit_cost_net
+        qty,
+        unit_price_net,
+        unit_cost_net
     from {{ source('staging', 'order_lines') }}
     semi join counted_orders using (merchant_id, delivery_id, order_id)
 ),

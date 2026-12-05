@@ -13,10 +13,36 @@ from de_ecommerce_demo.project import DUCKDB_FILE, merchant_work_dir, merchants_
 from de_ecommerce_demo.utils import read_manifest
 
 TABLE_COLUMNS = {
-    "orders": ("order_id", "order_date", "status", "customer_ref", "updated_at"),
-    "order_lines": ("order_id", "line_no", "sku", "qty", "unit_price_net", "unit_cost_net"),
-    "articles": ("sku", "name", "category", "list_price_net", "purchase_price_net"),
-    "stock_movements": ("movement_id", "sku", "moved_at", "qty_delta", "reason", "order_id"),
+    "orders": {
+        "order_id": "VARCHAR",
+        "order_date": "DATE",
+        "status": "VARCHAR",
+        "customer_ref": "VARCHAR",
+        "updated_at": "TIMESTAMPTZ",
+    },
+    "order_lines": {
+        "order_id": "VARCHAR",
+        "line_no": "INTEGER",
+        "sku": "VARCHAR",
+        "qty": "INTEGER",
+        "unit_price_net": "DECIMAL(10, 2)",
+        "unit_cost_net": "DECIMAL(10, 2)",
+    },
+    "articles": {
+        "sku": "VARCHAR",
+        "name": "VARCHAR",
+        "category": "VARCHAR",
+        "list_price_net": "DECIMAL(10, 2)",
+        "purchase_price_net": "DECIMAL(10, 2)",
+    },
+    "stock_movements": {
+        "movement_id": "VARCHAR",
+        "sku": "VARCHAR",
+        "moved_at": "TIMESTAMPTZ",
+        "qty_delta": "INTEGER",
+        "reason": "VARCHAR",
+        "order_id": "VARCHAR",
+    },
 }
 DELIVERY_FOLDER_FORMAT = "d-%Y%m%dT%H%M%SZ"
 MAX_RETRIES = 3
@@ -27,10 +53,10 @@ def create_tables(connection: duckdb.DuckDBPyConnection, schema: str) -> None:
     """Create the empty staging tables, so they exist even without any delivery"""
     connection.execute(f"CREATE SCHEMA {schema}")
     for table, columns in TABLE_COLUMNS.items():
-        text_columns = ", ".join(f"{column} VARCHAR" for column in columns)
+        typed_columns = ", ".join(f"{column} {data_type}" for column, data_type in columns.items())
         connection.execute(
             f"CREATE TABLE {schema}.{table} "
-            f"(merchant_id VARCHAR, delivery_id VARCHAR, delivered_at TIMESTAMPTZ, sequence INTEGER, {text_columns})"
+            f"(merchant_id VARCHAR, delivery_id VARCHAR, delivered_at TIMESTAMPTZ, sequence INTEGER, {typed_columns})"
         )
     connection.execute(
         f"CREATE TABLE {schema}.expected_row_counts (delivery_id VARCHAR, file_name VARCHAR, row_count BIGINT)"
@@ -63,18 +89,20 @@ def load_delivery(connection: duckdb.DuckDBPyConnection, schema: str, delivery_d
             [[delivery_id, file_name, column] for column in header],
         )
         # a missing column stays empty here and is reported by the schema test
-        selected = "".join(f", {column}" for column in columns if column in header)
+        present = {column: data_type for column, data_type in columns.items() if column in header}
+        selected = "".join(f", {column}" for column in present)
         connection.execute(
             f"INSERT INTO {schema}.{table} BY NAME "
             f"SELECT $merchant_id AS merchant_id, $delivery_id AS delivery_id, "
             f"$delivered_at AS delivered_at, $sequence AS sequence{selected} "
-            f"""FROM read_csv($path, header=true, all_varchar=true, delim=',', quote='"', escape='"')""",
+            f"""FROM read_csv($path, header=true, types=$types, delim=',', quote='"', escape='"')""",
             {
                 "merchant_id": delivery_dir.parent.name,
                 "delivery_id": delivery_id,
                 "delivered_at": delivered_at,
                 "sequence": manifest.sequence,
                 "path": str(csv_path),
+                "types": present,
             },
         )
 

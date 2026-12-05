@@ -6,7 +6,7 @@ with movements as (
         merchant_id,
         movement_id,
         any_value(sku) as sku,
-        any_value(qty_delta::integer) as qty_delta
+        any_value(qty_delta) as qty_delta
     from {{ source('staging', 'stock_movements') }}
     group by merchant_id, movement_id
 ),

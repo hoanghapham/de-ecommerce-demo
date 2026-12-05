@@ -23,7 +23,7 @@
 select
     merchant_id,
     sku,
-    sum(qty_delta::integer)::bigint as qty_on_hand
+    sum(qty_delta)::bigint as qty_on_hand
 from {{ source('staging', 'stock_movements') }}
 group by merchant_id, sku
 order by sku

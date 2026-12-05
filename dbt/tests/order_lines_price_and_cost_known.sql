@@ -10,14 +10,8 @@ with line_history as (
         lines.sku,
         lines.unit_price_net,
         lines.unit_cost_net,
-        bool_or(
-            try_cast(articles.list_price_net as decimal(18, 4))
-            = try_cast(lines.unit_price_net as decimal(18, 4))
-        ) as price_seen,
-        bool_or(
-            try_cast(articles.purchase_price_net as decimal(18, 4))
-            = try_cast(lines.unit_cost_net as decimal(18, 4))
-        ) as cost_seen
+        bool_or(articles.list_price_net = lines.unit_price_net) as price_seen,
+        bool_or(articles.purchase_price_net = lines.unit_cost_net) as cost_seen
     from {{ source('staging', 'order_lines') }} as lines
     inner join {{ source('staging', 'articles') }} as articles
         on lines.sku = articles.sku and articles.sequence <= lines.sequence
