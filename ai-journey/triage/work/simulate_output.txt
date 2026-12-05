@@ -1,0 +1,20 @@
+== B007 orders.csv replaced by the matching copy
+d-20261007T234200Z m-1002-B007 accepted duplicate_of None
+d-20261010T024200Z m-1002-B011 rejected ['manifest claims merchant m-1003 inside the folder of m-1002'] duplicate_of None
+== made-up redelivery of B007 as a new folder, original folder kept
+d-20261007T234200Z m-1002-B007 rejected ['orders.csv sha256 mismatch: manifest ae2279fed6d4cdffe1c9386364142a2cf'] duplicate_of None
+d-20261010T024200Z m-1002-B011 rejected ['manifest claims merchant m-1003 inside the folder of m-1002'] duplicate_of None
+d-20261011T120000Z m-1002-B007 accepted duplicate_of None
+== manifest digest recomputed over the delivered orders.csv
+d-20261007T234200Z m-1002-B007 accepted duplicate_of None
+d-20261010T024200Z m-1002-B011 rejected ['manifest claims merchant m-1003 inside the folder of m-1002'] duplicate_of None
+== delivered file, manifest re-hashed
+load failed: InvalidInputException Invalid Input Error: Error when sniffing file "work/scenarios/rehashed/m-1002/d-20261007T234200Z/orders.csv".
+== matching copy
+orders loaded: 16
+statuses outside the accepted list: []
+== header CRLF fixed, PAID kept
+orders loaded: 16
+statuses outside the accepted list: [('m-1002-O00087', 'PAID')]
+== PAID fixed, header CRLF kept
+load failed: InvalidInputException Invalid Input Error: Error when sniffing file "work/scenarios/PAID_fixed_header_CRLF_kept/m-1002/d-20261007T234200Z/orders.csv".

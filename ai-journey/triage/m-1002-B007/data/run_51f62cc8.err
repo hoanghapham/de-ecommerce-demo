@@ -12,9 +12,9 @@
 [32m2026-12-05 17:52:39 +0700[0m - dagster - [34mWARNING[0m - __ASSET_JOB - 51f62cc8-c6f7-4bd0-8ff9-30f4e78d121a - admission - merchant=m-1002 step=admission check=sequence_gaps missing sequences: [7]
 [32m2026-12-05 17:52:39 +0700[0m - dagster - [34mINFO[0m - __ASSET_JOB - 51f62cc8-c6f7-4bd0-8ff9-30f4e78d121a - admission - merchant=m-1002 step=admission deliveries=11 admitted=9 rejected=2 duplicates=0
 [32m2026-12-05 17:52:39 +0700[0m - dagster - [34mINFO[0m - __ASSET_JOB - 51f62cc8-c6f7-4bd0-8ff9-30f4e78d121a - load - merchant=m-1002 step=load deliveries=9 loaded_rows={'orders': 145, 'order_lines': 295, 'articles': 108, 'stock_movements': 289}
-[32m2026-12-05 17:52:42 +0700[0m - dagster - [34mINFO[0m - __ASSET_JOB - 51f62cc8-c6f7-4bd0-8ff9-30f4e78d121a - input_checks - Copying `/Users/hoanghapham/Work/de-ecommerce-demo/dbt/target/partial_parse.msgpack` to `/Users/hoanghapham/Work/de-ecommerce-demo/data/work/m-1002/51f62cc8-c6f7-4bd0-8ff9-30f4e78d121a/dbt_target/partial_parse.msgpack` to take advantage of partial parsing.
-[32m2026-12-05 17:52:42 +0700[0m - dagster - [34mINFO[0m - __ASSET_JOB - 51f62cc8-c6f7-4bd0-8ff9-30f4e78d121a - input_checks - Running dbt command: `dbt test --indirect-selection cautious --vars {"merchant_schema": "staging_m_1002", "duckdb_path": "/Users/hoanghapham/Work/de-ecommerce-demo/data/work/m-1002/51f62cc8-c6f7-4bd0-8ff9-30f4e78d121a/pipeline.duckdb"} --select source:staging`.
-[32m2026-12-05 17:52:46 +0700[0m - dagster - [34mINFO[0m - __ASSET_JOB - 51f62cc8-c6f7-4bd0-8ff9-30f4e78d121a - input_checks - Finished dbt command: `dbt test --indirect-selection cautious --vars {"merchant_schema": "staging_m_1002", "duckdb_path": "/Users/hoanghapham/Work/de-ecommerce-demo/data/work/m-1002/51f62cc8-c6f7-4bd0-8ff9-30f4e78d121a/pipeline.duckdb"} --select source:staging`.
+[32m2026-12-05 17:52:42 +0700[0m - dagster - [34mINFO[0m - __ASSET_JOB - 51f62cc8-c6f7-4bd0-8ff9-30f4e78d121a - input_checks - Copying `/Users/<user>/Work/de-ecommerce-demo/dbt/target/partial_parse.msgpack` to `/Users/<user>/Work/de-ecommerce-demo/data/work/m-1002/51f62cc8-c6f7-4bd0-8ff9-30f4e78d121a/dbt_target/partial_parse.msgpack` to take advantage of partial parsing.
+[32m2026-12-05 17:52:42 +0700[0m - dagster - [34mINFO[0m - __ASSET_JOB - 51f62cc8-c6f7-4bd0-8ff9-30f4e78d121a - input_checks - Running dbt command: `dbt test --indirect-selection cautious --vars {"merchant_schema": "staging_m_1002", "duckdb_path": "/Users/<user>/Work/de-ecommerce-demo/data/work/m-1002/51f62cc8-c6f7-4bd0-8ff9-30f4e78d121a/pipeline.duckdb"} --select source:staging`.
+[32m2026-12-05 17:52:46 +0700[0m - dagster - [34mINFO[0m - __ASSET_JOB - 51f62cc8-c6f7-4bd0-8ff9-30f4e78d121a - input_checks - Finished dbt command: `dbt test --indirect-selection cautious --vars {"merchant_schema": "staging_m_1002", "duckdb_path": "/Users/<user>/Work/de-ecommerce-demo/data/work/m-1002/51f62cc8-c6f7-4bd0-8ff9-30f4e78d121a/pipeline.duckdb"} --select source:staging`.
 [32m2026-12-05 17:52:46 +0700[0m - dagster - [34mINFO[0m - __ASSET_JOB - 51f62cc8-c6f7-4bd0-8ff9-30f4e78d121a - input_checks - merchant=m-1002 step=input_checks check=articles_delivery_id_not_null passed
 [32m2026-12-05 17:52:46 +0700[0m - dagster - [34mINFO[0m - __ASSET_JOB - 51f62cc8-c6f7-4bd0-8ff9-30f4e78d121a - input_checks - merchant=m-1002 step=input_checks check=articles_merchant_id_not_null passed
 [32m2026-12-05 17:52:46 +0700[0m - dagster - [34mINFO[0m - __ASSET_JOB - 51f62cc8-c6f7-4bd0-8ff9-30f4e78d121a - input_checks - merchant=m-1002 step=input_checks check=articles_sku_not_null passed
@@ -46,8 +46,8 @@
 [32m2026-12-05 17:52:46 +0700[0m - dagster - [34mINFO[0m - __ASSET_JOB - 51f62cc8-c6f7-4bd0-8ff9-30f4e78d121a - input_checks - merchant=m-1002 step=input_checks check=stock_movements_unique_in_delivery passed
 [32m2026-12-05 17:52:46 +0700[0m - dagster - [34mINFO[0m - __ASSET_JOB - 51f62cc8-c6f7-4bd0-8ff9-30f4e78d121a - input_checks - merchant=m-1002 step=input_checks check=stock_movements_unknown_sku_share passed
 [32m2026-12-05 17:52:46 +0700[0m - dagster - [34mINFO[0m - __ASSET_JOB - 51f62cc8-c6f7-4bd0-8ff9-30f4e78d121a - views - A dbt subsetted execution is not being performed. Using the default dbt selection arguments `['--select', 'resource_type:model']`.
-[32m2026-12-05 17:52:46 +0700[0m - dagster - [34mINFO[0m - __ASSET_JOB - 51f62cc8-c6f7-4bd0-8ff9-30f4e78d121a - views - Running dbt command: `dbt build --vars {"merchant_id": "m-1002", "merchant_schema": "staging_m_1002", "duckdb_path": "/Users/hoanghapham/Work/de-ecommerce-demo/data/work/m-1002/51f62cc8-c6f7-4bd0-8ff9-30f4e78d121a/pipeline.duckdb"} --select resource_type:model`.
-[32m2026-12-05 17:52:50 +0700[0m - dagster - [34mINFO[0m - __ASSET_JOB - 51f62cc8-c6f7-4bd0-8ff9-30f4e78d121a - views - Finished dbt command: `dbt build --vars {"merchant_id": "m-1002", "merchant_schema": "staging_m_1002", "duckdb_path": "/Users/hoanghapham/Work/de-ecommerce-demo/data/work/m-1002/51f62cc8-c6f7-4bd0-8ff9-30f4e78d121a/pipeline.duckdb"} --select resource_type:model`.
+[32m2026-12-05 17:52:46 +0700[0m - dagster - [34mINFO[0m - __ASSET_JOB - 51f62cc8-c6f7-4bd0-8ff9-30f4e78d121a - views - Running dbt command: `dbt build --vars {"merchant_id": "m-1002", "merchant_schema": "staging_m_1002", "duckdb_path": "/Users/<user>/Work/de-ecommerce-demo/data/work/m-1002/51f62cc8-c6f7-4bd0-8ff9-30f4e78d121a/pipeline.duckdb"} --select resource_type:model`.
+[32m2026-12-05 17:52:50 +0700[0m - dagster - [34mINFO[0m - __ASSET_JOB - 51f62cc8-c6f7-4bd0-8ff9-30f4e78d121a - views - Finished dbt command: `dbt build --vars {"merchant_id": "m-1002", "merchant_schema": "staging_m_1002", "duckdb_path": "/Users/<user>/Work/de-ecommerce-demo/data/work/m-1002/51f62cc8-c6f7-4bd0-8ff9-30f4e78d121a/pipeline.duckdb"} --select resource_type:model`.
 [32m2026-12-05 17:52:50 +0700[0m - dagster - [34mINFO[0m - __ASSET_JOB - 51f62cc8-c6f7-4bd0-8ff9-30f4e78d121a - views - merchant=m-1002 step=views check=lines_match_sale_movements passed
 [32m2026-12-05 17:52:50 +0700[0m - dagster - [34mINFO[0m - __ASSET_JOB - 51f62cc8-c6f7-4bd0-8ff9-30f4e78d121a - views - merchant=m-1002 step=views check=unknown_article_lines passed
 [32m2026-12-05 17:52:50 +0700[0m - dagster - [34mINFO[0m - __ASSET_JOB - 51f62cc8-c6f7-4bd0-8ff9-30f4e78d121a - views - merchant=m-1002 step=views check=unknown_article_share passed
@@ -83,35 +83,35 @@
 dagster._core.definitions.events.Failure: merchant=m-1002 step=release blocked by rejected deliveries, see data/rejected/m-1002/: d-20261007T234200Z: orders.csv sha256 mismatch: manifest ae2279fed6d4cdffe1c9386364142a2cff4c29d26b152ad8c5a7daf0717780bb, file e8caf7409598f8f439d28cf77d22eb45cdc3ee15e4549aaa3c397f697a3f6628; d-20261010T024200Z: manifest claims merchant m-1003 inside the folder of m-1002
 
 Stack Trace:
-  File "/Users/hoanghapham/Work/de-ecommerce-demo/.venv/lib/python3.12/site-packages/dagster/_core/execution/plan/execute_plan.py", line 243, in dagster_event_sequence_for_step
+  File "/Users/<user>/Work/de-ecommerce-demo/.venv/lib/python3.12/site-packages/dagster/_core/execution/plan/execute_plan.py", line 243, in dagster_event_sequence_for_step
     yield from check.generator(step_events)
-  File "/Users/hoanghapham/Work/de-ecommerce-demo/.venv/lib/python3.12/site-packages/dagster/_core/execution/plan/execute_step.py", line 505, in core_dagster_event_sequence_for_step
+  File "/Users/<user>/Work/de-ecommerce-demo/.venv/lib/python3.12/site-packages/dagster/_core/execution/plan/execute_step.py", line 505, in core_dagster_event_sequence_for_step
     for user_event in _step_output_error_checked_user_event_sequence(
                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/Users/hoanghapham/Work/de-ecommerce-demo/.venv/lib/python3.12/site-packages/dagster/_core/execution/plan/execute_step.py", line 184, in _step_output_error_checked_user_event_sequence
+  File "/Users/<user>/Work/de-ecommerce-demo/.venv/lib/python3.12/site-packages/dagster/_core/execution/plan/execute_step.py", line 184, in _step_output_error_checked_user_event_sequence
     for user_event in user_event_sequence:
                       ^^^^^^^^^^^^^^^^^^^
-  File "/Users/hoanghapham/Work/de-ecommerce-demo/.venv/lib/python3.12/site-packages/dagster/_core/execution/plan/execute_step.py", line 88, in _process_asset_results_to_events
+  File "/Users/<user>/Work/de-ecommerce-demo/.venv/lib/python3.12/site-packages/dagster/_core/execution/plan/execute_step.py", line 88, in _process_asset_results_to_events
     for user_event in user_event_sequence:
                       ^^^^^^^^^^^^^^^^^^^
-  File "/Users/hoanghapham/Work/de-ecommerce-demo/.venv/lib/python3.12/site-packages/dagster/_core/execution/plan/compute.py", line 188, in execute_core_compute
+  File "/Users/<user>/Work/de-ecommerce-demo/.venv/lib/python3.12/site-packages/dagster/_core/execution/plan/compute.py", line 188, in execute_core_compute
     for step_output in _yield_compute_results(step_context, inputs, compute_fn, compute_context):
                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/Users/hoanghapham/Work/de-ecommerce-demo/.venv/lib/python3.12/site-packages/dagster/_core/execution/plan/compute.py", line 157, in _yield_compute_results
+  File "/Users/<user>/Work/de-ecommerce-demo/.venv/lib/python3.12/site-packages/dagster/_core/execution/plan/compute.py", line 157, in _yield_compute_results
     for event in iterate_with_context(
                  ^^^^^^^^^^^^^^^^^^^^^
-  File "/Users/hoanghapham/Work/de-ecommerce-demo/.venv/lib/python3.12/site-packages/dagster/_utils/__init__.py", line 394, in iterate_with_context
+  File "/Users/<user>/Work/de-ecommerce-demo/.venv/lib/python3.12/site-packages/dagster/_utils/__init__.py", line 394, in iterate_with_context
     next_output = next(iterator)
                   ^^^^^^^^^^^^^^
-  File "/Users/hoanghapham/Work/de-ecommerce-demo/.venv/lib/python3.12/site-packages/dagster/_core/execution/plan/compute_generator.py", line 136, in _coerce_op_compute_fn_to_iterator
+  File "/Users/<user>/Work/de-ecommerce-demo/.venv/lib/python3.12/site-packages/dagster/_core/execution/plan/compute_generator.py", line 136, in _coerce_op_compute_fn_to_iterator
     result = invoke_compute_fn(
              ^^^^^^^^^^^^^^^^^^
-  File "/Users/hoanghapham/Work/de-ecommerce-demo/.venv/lib/python3.12/site-packages/dagster/_core/execution/plan/compute_generator.py", line 116, in invoke_compute_fn
+  File "/Users/<user>/Work/de-ecommerce-demo/.venv/lib/python3.12/site-packages/dagster/_core/execution/plan/compute_generator.py", line 116, in invoke_compute_fn
     return fn(context, **args_to_pass) if context_arg_provided else fn(**args_to_pass)
            ^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/Users/hoanghapham/Work/de-ecommerce-demo/src/de_ecommerce_demo/defs/release.py", line 206, in release
+  File "/Users/<user>/Work/de-ecommerce-demo/src/de_ecommerce_demo/defs/release.py", line 206, in release
     return publish_merchant(context, Path(data_root.path), admitted)
            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/Users/hoanghapham/Work/de-ecommerce-demo/src/de_ecommerce_demo/defs/release.py", line 146, in publish_merchant
+  File "/Users/<user>/Work/de-ecommerce-demo/src/de_ecommerce_demo/defs/release.py", line 146, in publish_merchant
     raise dg.Failure(
 [0m

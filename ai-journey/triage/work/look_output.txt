@@ -1,0 +1,44 @@
+d-20261001T233900Z articles.csv bytes 617 LF 13 CRLF_lines [] final_newline True BOM False non_ascii False 
+d-20261001T233900Z order_lines.csv bytes 1256 LF 32 CRLF_lines [] final_newline True BOM False non_ascii False 
+d-20261001T233900Z orders.csv bytes 966 LF 16 CRLF_lines [] final_newline True BOM False non_ascii False {'paid': 13, 'open': 2}
+d-20261001T233900Z stock_movements.csv bytes 2419 LF 34 CRLF_lines [] final_newline True BOM False non_ascii False 
+d-20261002T235100Z articles.csv bytes 617 LF 13 CRLF_lines [] final_newline True BOM False non_ascii False 
+d-20261002T235100Z order_lines.csv bytes 1443 LF 37 CRLF_lines [] final_newline True BOM False non_ascii False 
+d-20261002T235100Z orders.csv bytes 969 LF 16 CRLF_lines [] final_newline True BOM False non_ascii False {'open': 2, 'paid': 12, 'shipped': 1}
+d-20261002T235100Z stock_movements.csv bytes 2563 LF 36 CRLF_lines [] final_newline True BOM False non_ascii False 
+d-20261003T233300Z articles.csv bytes 617 LF 13 CRLF_lines [] final_newline True BOM False non_ascii False 
+d-20261003T233300Z order_lines.csv bytes 987 LF 25 CRLF_lines [] final_newline True BOM False non_ascii False 
+d-20261003T233300Z orders.csv bytes 908 LF 15 CRLF_lines [] final_newline True BOM False non_ascii False {'open': 3, 'paid': 10, 'shipped': 1}
+d-20261003T233300Z stock_movements.csv bytes 1844 LF 26 CRLF_lines [] final_newline True BOM False non_ascii False 
+d-20261004T234200Z articles.csv bytes 617 LF 13 CRLF_lines [] final_newline True BOM False non_ascii False 
+d-20261004T234200Z order_lines.csv bytes 1760 LF 45 CRLF_lines [] final_newline True BOM False non_ascii False 
+d-20261004T234200Z orders.csv bytes 1219 LF 20 CRLF_lines [] final_newline True BOM False non_ascii False {'paid': 13, 'open': 3, 'shipped': 3}
+d-20261004T234200Z stock_movements.csv bytes 2780 LF 39 CRLF_lines [] final_newline True BOM False non_ascii False 
+d-20261005T233700Z articles.csv bytes 617 LF 13 CRLF_lines [] final_newline True BOM False non_ascii False 
+d-20261005T233700Z order_lines.csv bytes 1144 LF 29 CRLF_lines [] final_newline True BOM False non_ascii False 
+d-20261005T233700Z orders.csv bytes 979 LF 16 CRLF_lines [] final_newline True BOM False non_ascii False {'paid': 12, 'cancelled': 2, 'shipped': 1}
+d-20261005T233700Z stock_movements.csv bytes 2015 LF 28 CRLF_lines [] final_newline True BOM False non_ascii False 
+d-20261006T235300Z articles.csv bytes 617 LF 13 CRLF_lines [] final_newline True BOM False non_ascii False 
+d-20261006T235300Z order_lines.csv bytes 1141 LF 29 CRLF_lines [] final_newline True BOM False non_ascii False 
+d-20261006T235300Z orders.csv bytes 1093 LF 18 CRLF_lines [] final_newline True BOM False non_ascii False {'paid': 13, 'open': 3, 'cancelled': 1}
+d-20261006T235300Z stock_movements.csv bytes 2210 LF 31 CRLF_lines [] final_newline True BOM False non_ascii False 
+d-20261007T234200Z articles.csv bytes 617 LF 13 CRLF_lines [] final_newline True BOM False non_ascii False 
+d-20261007T234200Z order_lines.csv bytes 1143 LF 29 CRLF_lines [] final_newline True BOM False non_ascii False 
+d-20261007T234200Z orders.csv bytes 1034 LF 17 CRLF_lines [1] final_newline True BOM False non_ascii False {'PAID': 1, 'paid': 13, 'shipped': 2}
+d-20261007T234200Z stock_movements.csv bytes 1988 LF 28 CRLF_lines [] final_newline True BOM False non_ascii False 
+d-20261008T235100Z articles.csv bytes 617 LF 13 CRLF_lines [] final_newline True BOM False non_ascii False 
+d-20261008T235100Z order_lines.csv bytes 1488 LF 38 CRLF_lines [] final_newline True BOM False non_ascii False 
+d-20261008T235100Z orders.csv bytes 1099 LF 18 CRLF_lines [] final_newline True BOM False non_ascii False {'paid': 13, 'open': 1, 'shipped': 2, 'cancelled': 1}
+d-20261008T235100Z stock_movements.csv bytes 2578 LF 36 CRLF_lines [] final_newline True BOM False non_ascii False 
+d-20261009T234200Z articles.csv bytes 617 LF 13 CRLF_lines [] final_newline True BOM False non_ascii False 
+d-20261009T234200Z order_lines.csv bytes 1303 LF 33 CRLF_lines [] final_newline True BOM False non_ascii False 
+d-20261009T234200Z orders.csv bytes 1030 LF 17 CRLF_lines [] final_newline True BOM False non_ascii False {'paid': 13, 'open': 2, 'shipped': 1}
+d-20261009T234200Z stock_movements.csv bytes 2276 LF 32 CRLF_lines [] final_newline True BOM False non_ascii False 
+d-20261010T024200Z articles.csv bytes 617 LF 13 CRLF_lines [] final_newline True BOM False non_ascii False 
+d-20261010T024200Z order_lines.csv bytes 1303 LF 33 CRLF_lines [] final_newline True BOM False non_ascii False 
+d-20261010T024200Z orders.csv bytes 1030 LF 17 CRLF_lines [] final_newline True BOM False non_ascii False {'paid': 13, 'open': 2, 'shipped': 1}
+d-20261010T024200Z stock_movements.csv bytes 2276 LF 32 CRLF_lines [] final_newline True BOM False non_ascii False 
+d-20261010T233000Z articles.csv bytes 617 LF 13 CRLF_lines [] final_newline True BOM False non_ascii False 
+d-20261010T233000Z order_lines.csv bytes 1423 LF 36 CRLF_lines [] final_newline True BOM False non_ascii False 
+d-20261010T233000Z orders.csv bytes 1096 LF 18 CRLF_lines [] final_newline True BOM False non_ascii False {'paid': 10, 'open': 5, 'cancelled': 1, 'shipped': 1}
+d-20261010T233000Z stock_movements.csv bytes 2571 LF 36 CRLF_lines [] final_newline True BOM False non_ascii False 
