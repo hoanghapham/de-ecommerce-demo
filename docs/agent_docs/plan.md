@@ -198,12 +198,12 @@ Done when: the tests give that result for all three merchants, and a seeded defe
     - Write it before the views quality check can block the run; replace it atomically on each run, with sorted rows and no run timestamps
     - Log a warning with the merchant, the line count, the share of lines and the file path
 
-Done when: the three views build for all three merchants; `m-1002-O00061` (cancelled) contributes no revenue; `m-1003` `article_performance` shows `SKU-9999` with quantity 1, net revenue 10.00, net margin 5.00 and `is_known_article = false`; the exceptions file lists that one line; the resent order `m-1003-O00007` (`paid`, then `shipped`, net revenue 538.90) is counted once, so `m-1003` `daily_revenue` for 2026-10-01 shows 6 orders, net revenue 1828.27 and net margin 1084.07. Check these expected values in the phase's verification script on the full data, not in the pipeline's quality checks. If a result differs, report it; do not change the expected value to match
+Done when: the three views build for all three merchants; `m-1002-O00061` (cancelled) contributes no revenue; `m-1003` `article_performance` shows `SKU-9999` with quantity 1, net revenue 10.00, net margin 5.00 and `is_known_article = false`; the exceptions file lists that one line; the resent order `m-1003-O00007` (`paid`, then `shipped`, net revenue 538.90) is counted once, so `m-1003` `daily_revenue` for 2026-10-01 shows 7 orders, net revenue 2216.63 and net margin 1280.43. Check these expected values in the phase's verification script on the full data, not in the pipeline's quality checks. If a result differs, report it; do not change the expected value to match
 
 
 ### Quality check: views
 
-Runs after transformation and before release, per merchant, as dbt tests. Any `error` stops the release, and `LATEST` stays unchanged. Money is compared as exact decimals. "Counted orders" are resolved orders with latest status `paid` or `shipped`. Negative stock and negative margin are not failures.
+Runs after transformation and before release, per merchant, as dbt tests. Any `error` stops the release, and `LATEST` stays unchanged. Money is compared as exact decimals. "Counted orders" are resolved orders with latest status `open`, `paid` or `shipped`. Negative stock and negative margin are not failures.
 
 - [x] Implement the tests below
 - [x] Keep the reconciliation tests independent of the views: compute the expected figures from the loaded source tables, never from a view's SQL or intermediate results, and resolve the latest order a different way (for example `arg_max` where the views use a window function). The duplicated logic is intentional

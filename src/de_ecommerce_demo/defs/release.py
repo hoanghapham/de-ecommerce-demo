@@ -22,7 +22,7 @@ from de_ecommerce_demo.utils import file_digest, read_json
 STEP = "release"
 
 # Raise this when a change to the pipeline should publish a new release of unchanged inputs
-PIPELINE_VERSION = "2"
+PIPELINE_VERSION = "3"
 LATEST_FILE = "LATEST"
 RELEASE_MANIFEST_FILE = "release_manifest.json"
 VERSION_FOLDER = re.compile(r"v(\d+)")

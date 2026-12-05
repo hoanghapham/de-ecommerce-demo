@@ -14,7 +14,7 @@
 --   net_margin         sum of line_margin_net
 --
 -- Rules:
---   - A counted order is one whose latest status is 'paid' or 'shipped'.
+--   - A counted order is one whose latest status is 'open', 'paid' or 'shipped'.
 --   - No join to articles. Lines with an unknown article are included and flagged.
 --   - Order the output by sku.
 
@@ -26,6 +26,6 @@ select
     sum(line_revenue_net) as net_revenue,
     sum(line_margin_net) as net_margin
 from {{ ref('resolved_order_lines') }}
-where status in ('paid', 'shipped')
+where status in ('open', 'paid', 'shipped')
 group by merchant_id, sku
 order by sku

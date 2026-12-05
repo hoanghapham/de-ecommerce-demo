@@ -100,13 +100,13 @@ def test_cancelled_order_is_not_counted(pipeline):
         "SELECT DISTINCT status, order_date FROM resolved_order_lines WHERE order_id = 'm-1002-O00061'",
     )
     assert status == "cancelled"
-    # the day's revenue is exactly that of its paid and shipped orders, without this one
+    # the day's revenue is exactly that of its open, paid and shipped orders, without this one
     [(difference,)] = query(
         pipeline,
         "m-1002",
         f"""SELECT (SELECT net_revenue FROM daily_revenue WHERE order_date = DATE '{order_date}')
         - (SELECT sum(qty * unit_price_net) FROM resolved_order_lines
-           WHERE order_date = DATE '{order_date}' AND status IN ('paid', 'shipped') AND order_id <> 'm-1002-O00061')""",
+           WHERE order_date = DATE '{order_date}' AND status IN ('open', 'paid', 'shipped') AND order_id <> 'm-1002-O00061')""",
     )
     assert difference == 0
 
@@ -150,7 +150,7 @@ def test_resent_order_is_counted_once(pipeline):
         "m-1003",
         "SELECT order_date, order_count, net_revenue, net_margin FROM daily_revenue WHERE order_date = '2026-10-01'",
     )
-    assert rows == [(date(2026, 10, 1), 6, Decimal("1828.27"), Decimal("1084.07"))]
+    assert rows == [(date(2026, 10, 1), 7, Decimal("2216.63"), Decimal("1280.43"))]
 
 
 def test_rerun_leaves_the_exceptions_file_identical(pipeline):

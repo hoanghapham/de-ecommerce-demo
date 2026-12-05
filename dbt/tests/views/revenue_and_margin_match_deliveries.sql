@@ -17,7 +17,7 @@ with latest_orders as (
 counted_orders as (
     select merchant_id, order_id, latest.delivery_id as delivery_id, latest.order_date as order_date
     from latest_orders
-    where latest.status in ('paid', 'shipped')
+    where latest.status in ('open', 'paid', 'shipped')
 ),
 
 counted_lines as (

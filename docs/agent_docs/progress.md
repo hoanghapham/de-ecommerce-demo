@@ -197,3 +197,9 @@ At the user's request, the agent drafted `README.md` for the user to revise, wit
 At the user's request, the load creates typed columns (`DATE`, `TIMESTAMPTZ`, `INTEGER`, `DECIMAL(10, 2)`, otherwise `VARCHAR`) and passes the types to `read_csv`. This replaces the decision to load every column as text. The types were chosen from the delivered CSVs. The `parses_as` tests and the casts in the models and tests were removed. `PIPELINE_VERSION` is now `2`.
 
 Accepted by the user: a value that does not convert fails the `load` step instead of a named check, and extra decimals or a fractional integer are rounded without an error. Nothing in the delivered data does either. Added this to the key decisions in `README.md`.
+
+## 2026-12-05: counted order statuses
+
+At the user's request, `daily_revenue`, `article_performance` and the view checks count orders whose latest status is `open`, `paid` or `shipped`, listed explicitly. This follows the instructions, which exclude only cancelled orders. `PIPELINE_VERSION` is now `3`.
+
+Compared with `v2`, `v3` counts 38 more orders and 10,503.59 more net revenue over the three merchants; `stock_on_hand` is unchanged. Because of the rule change, the expected values for `m-1003` on 2026-10-01 in the plan and the view test changed from 6 orders, 1828.27 revenue and 1084.07 margin to 7, 2216.63 and 1280.43, checked against the delivered CSVs.
