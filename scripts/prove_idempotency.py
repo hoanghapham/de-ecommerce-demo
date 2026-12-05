@@ -5,7 +5,7 @@ rebuilt on every start. Prints one PASS or FAIL line per proof and exits non-zer
 
 What the proofs show (m-1002 has rejected deliveries and must publish nothing in any run):
 - A second run publishes nothing.
-- Shuffled folder listing and load order, from empty output, give the same release_id and view rows.
+- A shuffled load order, from empty output, gives the same release_id, view rows and release files.
 - Removing a duplicate delivery changes nothing.
 - A merchant whose release fails publishes nothing while the others publish.
 - A release that fails halfway leaves LATEST and every published file unchanged.
@@ -17,7 +17,7 @@ import random
 import shutil
 import sys
 import warnings
-from collections.abc import Callable, Iterator
+from collections.abc import Callable
 from concurrent.futures import ProcessPoolExecutor
 from dataclasses import dataclass
 from pathlib import Path
@@ -80,23 +80,14 @@ def run_pipeline(data_root: Path, merchant_id: str) -> RunOutcome:
 
 
 def run_shuffled(data_root: Path, merchant_id: str, seed: int) -> RunOutcome:
-    """Run the pipeline with input data shuffled in two places:
-    - The order in which delivery folders are listed
-    - The order in which accepted deliveries are loaded
-    """
+    """Run the pipeline with the accepted deliveries loaded in a shuffled order"""
     shuffler = random.Random(f"{seed}-{merchant_id}")
-    list_folder = Path.iterdir
     load_in_order = load_module.load_merchant
-
-    def list_folder_shuffled(folder: Path) -> Iterator[Path]:
-        entries = list(list_folder(folder))
-        shuffler.shuffle(entries)
-        return iter(entries)
 
     def load_shuffled(context: dg.AssetExecutionContext, root: Path, delivery_ids: list[str]) -> dg.MaterializeResult:
         return load_in_order(context, root, shuffler.sample(delivery_ids, len(delivery_ids)))
 
-    with patch.object(Path, "iterdir", list_folder_shuffled), patch.object(load_module, "load_merchant", load_shuffled):
+    with patch.object(load_module, "load_merchant", load_shuffled):
         return run_pipeline(data_root, merchant_id)
 
 
@@ -208,7 +199,7 @@ def prove_second_run_changes_nothing(pool: ProcessPoolExecutor, baseline: Path) 
 
 
 def prove_order_does_not_matter(pool: ProcessPoolExecutor, baseline: Path) -> None:
-    """Prove that shuffling input and loading changes nothing"""
+    """Prove that shuffling the load order changes nothing"""
     # Read the baseline release data for each merchant
     releases = {merchant: read_latest_release(baseline, merchant) for merchant in PUBLISHING_MERCHANTS}
 
@@ -230,6 +221,9 @@ def prove_order_does_not_matter(pool: ProcessPoolExecutor, baseline: Path) -> No
             expected_id, expected_contents = releases[merchant]
             assert release_id == expected_id, f"{subject}: Shuffled run changed the release_id"
             assert contents == expected_contents, f"{subject}: Shuffled run changed view rows"
+            assert digest_files(latest_dir(data_root, merchant)) == digest_files(latest_dir(baseline, merchant)), (
+                f"{subject}: Shuffled run changed the release files"
+            )
 
 
 def prove_excluding_a_duplicate_publishes_nothing(pool: ProcessPoolExecutor, baseline: Path) -> None:

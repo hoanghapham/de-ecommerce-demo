@@ -145,6 +145,11 @@ def test_alerts_once_per_non_duplicate_rejection(outcome):
     assert sorted(alerted) == [DIGEST_MISMATCH, WRONG_MERCHANT]
 
 
+def test_the_triage_example_is_kept():
+    """The rejected delivery used as the triage example is kept with its decision"""
+    assert (TRIAGE_DIR / "data" / DECISION_FILE).is_file()
+
+
 def test_reports_sequence_gaps(outcome):
     """A missing sequence number is reported for its merchant"""
     gaps = {merchant: run.missing_sequences for merchant, run in outcome.runs.items()}
