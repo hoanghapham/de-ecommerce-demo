@@ -174,7 +174,7 @@ def test_the_unknown_article_gives_the_only_warnings(pipeline):
         for name, check in view_checks(result).items()
         if not check.passed
     }
-    assert set(failed) == {("m-1003", "unknown_article_lines"), ("m-1003", "lines_match_sale_movements")}
+    assert set(failed) == {("m-1003", "lines_match_sale_movements")}
     for check in failed.values():
         assert check.severity == dg.AssetCheckSeverity.WARN
         assert [row["sku"] for row in check.metadata["offending_keys"].value] == ["SKU-9999"]

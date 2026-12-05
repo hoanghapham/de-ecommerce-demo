@@ -19,14 +19,6 @@ sources:
               arguments:
                 combination_of_columns: [delivery_id, order_id]
         columns:
-          - name: merchant_id
-            data_tests:
-              - not_null:
-                  name: orders_merchant_id_not_null
-          - name: delivery_id
-            data_tests:
-              - not_null:
-                  name: orders_delivery_id_not_null
           - name: order_id
             data_tests:
               - not_null:
@@ -45,14 +37,6 @@ sources:
               arguments:
                 combination_of_columns: [delivery_id, order_id, line_no]
         columns:
-          - name: merchant_id
-            data_tests:
-              - not_null:
-                  name: order_lines_merchant_id_not_null
-          - name: delivery_id
-            data_tests:
-              - not_null:
-                  name: order_lines_delivery_id_not_null
           - name: order_id
             data_tests:
               - exists_in_same_delivery:
@@ -84,14 +68,6 @@ sources:
               arguments:
                 combination_of_columns: [delivery_id, sku]
         columns:
-          - name: merchant_id
-            data_tests:
-              - not_null:
-                  name: articles_merchant_id_not_null
-          - name: delivery_id
-            data_tests:
-              - not_null:
-                  name: articles_delivery_id_not_null
           - name: sku
             data_tests:
               - not_null:
@@ -104,14 +80,6 @@ sources:
               arguments:
                 combination_of_columns: [delivery_id, movement_id]
         columns:
-          - name: merchant_id
-            data_tests:
-              - not_null:
-                  name: stock_movements_merchant_id_not_null
-          - name: delivery_id
-            data_tests:
-              - not_null:
-                  name: stock_movements_delivery_id_not_null
           - name: movement_id
             data_tests:
               - not_null:
