@@ -1,4 +1,4 @@
-"""Releases are versioned and repeatable, as described in docs/plan.md.
+"""Releases are versioned and repeatable, as described in docs/agent_docs/plan.md.
 
 The pipeline runs against temporary copies of the data and the dbt project, never the real ones.
 """

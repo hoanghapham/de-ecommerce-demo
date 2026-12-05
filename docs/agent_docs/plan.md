@@ -26,7 +26,7 @@ This is a Dagster repo for a demo e-commerce pipeline. The full pipeline can be 
 
 ### Source data
 
-The [`data/`](./data) folder holds three merchants and ten nights of deliveries each.
+The [`data/`](../../data) folder holds three merchants and ten nights of deliveries each.
 
 - `merchants.json`: the three merchants. In this project, "merchants" and "tenants" are used interchangeably.
 - `deliveries/<merchant_id>/<delivery_id>/`: one folder per delivery, named by its upload time. Each holds a `manifest.json` (merchant, batch id, sequence, and the `sha256` and row count of every file) and four CSV files:
@@ -56,7 +56,7 @@ The pipeline must expect these issues and resolve them, or fail loudly where nec
 
 ## Autonomy policies
 
-The agent must abide to autonomy policies described here: `docs/docs_agent/policies.md`
+The agent must abide to autonomy policies described here: `docs/agent_docs/policies.md`
 
 ## Implementation guideline
 

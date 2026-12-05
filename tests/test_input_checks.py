@@ -1,4 +1,4 @@
-"""The input checks give the results expected in docs/plan.md, and catch seeded defects.
+"""The input checks give the results expected in docs/agent_docs/plan.md, and catch seeded defects.
 
 The pipeline runs against temporary copies of the data, never the real output.
 """

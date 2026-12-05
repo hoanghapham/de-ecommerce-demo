@@ -1,4 +1,4 @@
-"""The views and their checks give the results expected in docs/plan.md, and the checks catch altered views.
+"""The views and their checks give the results expected in docs/agent_docs/plan.md, and the checks catch altered views.
 
 The pipeline runs against temporary copies of the data and the dbt project, never the real ones.
 """

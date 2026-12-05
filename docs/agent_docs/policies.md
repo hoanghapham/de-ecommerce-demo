@@ -54,8 +54,3 @@ Agents must stop:
 - Before crossing a destructive, irreversible, billed-API, or external-service boundary.
 - Before marking work Done when acceptance criteria changed during implementation.
 - When confidence or evidence is insufficient for the next implementation step.
-
-
-## Policy Precedence
-
-See the order in `AGENTS.md`.

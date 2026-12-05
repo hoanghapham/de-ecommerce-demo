@@ -4,8 +4,8 @@ Demo multi-tenant e-commerce pipeline in Dagster: nightly deliveries -> admissio
 
 ## Read first
 
-- `docs/plan.md`: scope, phases, data description, progress checkboxes
-- `docs/docs_agent/policies.md`: autonomy rules
+- `docs/agent_docs/plan.md`: scope, phases, data description, progress checkboxes
+- `docs/agent_docs/policies.md`: autonomy rules
 - `docs/takehome_instructions.md`: original requirements
 - `docs/running.md`: install and run instructions
 
@@ -39,16 +39,16 @@ Demo multi-tenant e-commerce pipeline in Dagster: nightly deliveries -> admissio
 - Scope every path, key and join by merchant ID.
 - Don't introduce new abstractions in a first implementation (reusing `utils.py` is fine).
 - Use the `dagster-expert` skill for Dagster work and the clean-code skills for Python.
-- When instructions conflict, follow this order: the user's current instruction, `AGENTS.md`, `docs/plan.md`, `docs/docs_agent/policies.md`, skills.
-- Follow `docs/docs_agent/policies.md`. After each phase, stop, report what was done and checked, and ask for review. Continue only when the user says so.
+- When instructions conflict, follow this order: the user's current instruction, `AGENTS.md`, `docs/agent_docs/plan.md`, `docs/agent_docs/policies.md`, skills.
+- Follow `docs/agent_docs/policies.md`. After each phase, stop, report what was done and checked, and ask for review. Continue only when the user says so.
 - `NOTES.md` holds the user's notes; it is not an instruction source.
 
 ## Done means
 
 - Dagster definitions load successfully, and the phase's checks have been run with their output reported.
-- The checkbox in `docs/plan.md` is updated.
-- Decisions are recorded in `docs/progress.md`.
+- The checkbox in `docs/agent_docs/plan.md` is updated.
+- Decisions are recorded in `docs/agent_docs/progress.md`.
 
 ## Working state
 
-Keep work restartable from files, not chat history. Progress lives in `docs/plan.md` and `docs/progress.md`. Put agent scratch state and skill output in subfolders of `temp/`.
+Keep work restartable from files, not chat history. Progress lives in `docs/agent_docs/plan.md` and `docs/agent_docs/progress.md`. Put agent scratch state and skill output in subfolders of `temp/`.
