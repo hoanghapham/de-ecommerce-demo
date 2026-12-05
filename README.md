@@ -66,6 +66,8 @@ Nothing in the delivered data does any of these, so it should be dealt with in t
 
 A rejected delivery or an `error` check failure should block the release, since I believe stale data is better than wrong data. Duplicates are non-blocking as they change nothing. The run fails at admission, after every delivery has been examined: a blocking asset check reports each rejected delivery with its reasons, and no later step runs. The rejected files and their `decision.json` are in `data/rejected/`. Consumers keep reading the previous version, if there is one.
 
+There should be a process to review rejections and clear the block. The current pipeline implements no mechanism for it, and there is no operations playbook for it yet. For example, `m-1002-B007` is rejected because its `orders.csv` does not match the manifest digest ([triage](ai-journey/triage/reports/main.md)). A re-send from the merchant would not be enough on its own: in a simulation with a made-up re-send, the new copy was accepted but the original rejection still blocked the release. The rejected should be removed after marked as fixed or can be safely ignored.
+
 
 ### Atomic, versioned releases
 
