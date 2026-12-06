@@ -121,7 +121,7 @@ This is based on the Claude Code documentation on [memory](https://code.claude.c
 - Critiquing the plan against the instructions before any code existed. It found missing deliverables, a missing completeness check and an unstated duplicate rule.
 - Implementing phase by phase against written "Done when" criteria.
 - Adversarial review in a separate context. It reported that `open` orders were left out of revenue while all tests were green.
-- The [latest adversarial review](reviews/20261205_2133-feat-pipeline-devil-review-1.md) showed, by altering the load step in a scratch copy, that a skipped delivery passes the completeness check. I set that finding aside ([verdicts](closed-loop.md#a-second-loop-review-verdicts-fixes-5-dec)).
+- The [second adversarial review](reviews/20261205_2133-feat-pipeline-devil-review-2.md) showed, by altering the load step in a scratch copy, that a skipped delivery passes the completeness check. I set that finding aside ([verdicts](closed-loop.md#a-second-loop-review-verdicts-fixes-5-dec)).
 - Answering "where is this in the code?" and "is this in the data?" with evidence I could check.
 
 ### Where it was wrong or unhelpful

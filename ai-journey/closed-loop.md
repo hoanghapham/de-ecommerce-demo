@@ -55,7 +55,7 @@ The [first adversarial review](reviews/20261205_1218-feat-pipeline-devil-review-
 
 ## A second loop: review, verdicts, fixes, 5 Dec
 
-A [new adversarial review](reviews/20261205_2133-feat-pipeline-devil-review-1.md) in the evening asked the same questions of the changed branch, again with a `devils-architect` subagent. Its finding 4 is the completeness gap that the first review reported as finding 17.
+A [new adversarial review](reviews/20261205_2133-feat-pipeline-devil-review-2.md) in the evening asked the same questions of the changed branch, again with a `devils-architect` subagent. Its finding 4 is the completeness gap that the first review reported as finding 17.
 
 | Time | Step |
 |---|---|

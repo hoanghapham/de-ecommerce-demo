@@ -1,4 +1,4 @@
-# Adversarial review: `feat/pipeline` vs `main`, round 1
+# Adversarial review: `feat/pipeline` vs `main`, round 2
 
 Scope: local demo only. Likelihood is rated for the local setup only.
 

@@ -260,7 +260,7 @@ The two review reports linked from the AI journey documents are placeholders unt
 
 ## 2026-12-05: fixes from the devil review
 
-At the user's request, findings 9, 10, 12 and 13 of `ai-journey/reviews/20261205_2133-feat-pipeline-devil-review-1.md` were fixed. The release no longer removes the version folder if the `LATEST` swap fails; this replaces the earlier decision, and the next run still skips that version number. The proof no longer shuffles the folder listing, which had no effect, and compares the release files of the shuffled runs with the baseline. A test now checks that the triage example is kept. The three dbt joins named in finding 10 are scoped by `merchant_id`. `resolved_order_lines` has a uniqueness test. `PIPELINE_VERSION` was not raised, as releases do not change.
+At the user's request, findings 9, 10, 12 and 13 of `ai-journey/reviews/20261205_2133-feat-pipeline-devil-review-2.md` were fixed. The release no longer removes the version folder if the `LATEST` swap fails; this replaces the earlier decision, and the next run still skips that version number. The proof no longer shuffles the folder listing, which had no effect, and compares the release files of the shuffled runs with the baseline. A test now checks that the triage example is kept. The three dbt joins named in finding 10 are scoped by `merchant_id`. `resolved_order_lines` has a uniqueness test. `PIPELINE_VERSION` was not raised, as releases do not change.
 
 The user kept findings 1 (a rejected delivery blocks the release) and 2 (what is committed) as decisions, and set aside findings 3, 4, 5, 7 and 11.
 

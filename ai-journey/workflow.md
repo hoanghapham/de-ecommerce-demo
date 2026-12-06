@@ -23,7 +23,7 @@
 | 5 Dec 17:45-18:42 | Scaling to thousands of merchants | Research notes, README section |
 | 5 Dec 19:20-20:33 | Further adversarial and code quality reviews | |
 | 5 Dec evening | README check and this folder | |
-| 5 Dec 21:33-22:48 | Adversarial review, my verdicts, fixes and commits ([the loop](closed-loop.md#a-second-loop-review-verdicts-fixes-5-dec)) | [Review report](reviews/20261205_2133-feat-pipeline-devil-review-1.md) |
+| 5 Dec 21:33-22:48 | Adversarial review, my verdicts, fixes and commits ([the loop](closed-loop.md#a-second-loop-review-verdicts-fixes-5-dec)) | [Review report](reviews/20261205_2133-feat-pipeline-devil-review-2.md) |
 | 5 Dec 23:45 to 6 Dec 00:01 | Triage of a rejected delivery | [Triage report](triage/reports/main.md) |
 
 Session times are first to last message, so they include idle time.
