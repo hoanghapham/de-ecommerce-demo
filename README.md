@@ -66,7 +66,7 @@ Nothing in the delivered data does any of these, so it should be dealt with in t
 
 A rejected delivery or an `error` check failure should block the release, since I believe stale data is better than wrong data. Duplicates are non-blocking as they change nothing. The run fails at admission, after every delivery has been examined: a blocking asset check reports each rejected delivery with its reasons, and no later step runs. The rejected files and their `decision.json` are in `data/rejected/`. Consumers keep reading the previous version, if there is one.
 
-There should be a process to review rejections and clear the block. The current pipeline implements no mechanism for it, and there is no operations playbook for it yet. For example, `m-1002-B007` is rejected because its `orders.csv` does not match the manifest digest ([triage](ai-journey/triage/reports/main.md)). A re-send from the merchant would not be enough on its own: in a simulation with a made-up re-send, the new copy was accepted but the original rejection still blocked the release. The rejected should be removed after marked as fixed or can be safely ignored.
+There should be a process to handle rejections and clear the block. The current pipeline implements no mechanism for it, and there is no operations playbook. For example, `m-1002-B007` is rejected because its `orders.csv` does not match the manifest digest ([triage](ai-journey/triage/reports/main.md)). The rejected delivery should be reviewed, marked as to-be-replaced, and the engineer should confirm that the producer can send a correct replacement.
 
 
 ### Atomic, versioned releases
@@ -90,7 +90,7 @@ Limits of this design:
 - The merchant is taken from the folder, never from the manifest's claim
 - Every path is scoped by merchant: staging, rejected, exceptions, work and release folders.
 - Each run has its own DuckDB file holding one merchant's schema. Other merchants' rows are not there to be filtered out.
-- A view check fails the run if a view carries another merchant's ID.
+- When loading into staging DuckDB, rows are labelled with the `merchant_id` of their delivery folder. View check fails the run if the SQL produces any other merchant ID.
 
 
 ### What would change for thousands of merchants
@@ -112,6 +112,7 @@ Limits of this design:
 
 **Storage layout**
 - Assuming we are using a storage like GCS or S3, instead of maintaining thousands of buckets (one bucket - one tenant), I would store data of all tenants in separate folders within one bucket.
+- The release can still use the `LATEST` pointer file mechanism, updated with conditional writes (AWS) or request precondition (GCS)
 - With one shared bucket, tenant isolation depends on access rules: each consumer gets read access to its own merchant's prefix only, and pipeline runs get credentials scoped the same way.
 
 

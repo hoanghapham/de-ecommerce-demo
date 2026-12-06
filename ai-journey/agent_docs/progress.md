@@ -299,3 +299,15 @@ At the user's request, the references in the AI journey documents were pointed a
 ## 2026-12-06: run overview shows the version still served
 
 At the user's request, finding M1 of `ai-journey/reviews/20261206_0118-feat-pipeline-devil-review-3.md` was fixed. When a run releases nothing, the overview of `scripts/run_pipeline.py` now shows `unchanged v<n>` from the merchant's `LATEST` instead of `none`.
+
+## 2026-12-06: plan brought in line with the solution
+
+At the user's request, finding M4 of `ai-journey/reviews/20261206_0118-feat-pipeline-devil-review-3.md` was fixed in `working_plan.md`. The "Done when" criteria now say which results need a copy of the data without the two rejected `m-1002` deliveries, and what a first release run publishes on the delivered data. The completeness row now says that a delivery skipped by `load` is not detected, and the shuffle proof covers load order only. No code changed.
+
+## 2026-12-06: expected exit code documented
+
+At the user's request, finding L3 of `ai-journey/reviews/20261206_0118-feat-pipeline-devil-review-3.md` was fixed. `docs/running.md` says that the all-merchants command is expected to exit 1 on the delivered data.
+
+## 2026-12-06: isolation check wording
+
+At the user's request, finding L2 of `ai-journey/reviews/20261206_0118-feat-pipeline-devil-review-3.md` was fixed: the README now says what the view check on the merchant ID covers and what it does not. No code changed.

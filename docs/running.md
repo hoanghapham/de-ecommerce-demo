@@ -21,6 +21,8 @@ The merchants run in parallel, one process each, in about 15 seconds in total on
 
 A failed merchant does not stop the others, and the command exits non-zero if any merchant failed. In the closing overview, `unchanged v<n>` in the version column means the run released nothing new ; `none` means the merchant has no release at all.
 
+On the delivered data the command is expected to exit 1: `m-1002` fails at admission because of two rejected deliveries and gets no release, while `m-1001` and `m-1003` publish (see [results](results.md)).
+
 
 ## Output
 

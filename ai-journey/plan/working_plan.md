@@ -165,7 +165,7 @@ Runs after admission and before transformation, per merchant. Write the checks a
 
 | Check | Rule | Severity |
 | --- | --- | --- |
-| Completeness against manifests | For every admitted delivery and file, the loaded row count equals the manifest's `rows`. The loaded `delivery_id`s are exactly the admitted list | error |
+| Completeness against manifests | For every delivery and file that `load` processed, the loaded row count equals the manifest's `rows`, and no other rows are loaded. The loaded `delivery_id`s are not compared with the admitted list, so a delivery that `load` skipped is not detected | error |
 | Duplicates within a delivery | Unique `order_id` in orders, (`order_id`, `line_no`) in lines, `sku` in articles, `movement_id` in movements | error |
 | Duplicates across deliveries | `movement_id` is unique across accepted deliveries (movements are append-only). Repeated orders, lines and articles are expected here | error |
 | `order_lines.order_id > orders.order_id` | Every line has its order in the same delivery | error |
@@ -178,7 +178,7 @@ Runs after admission and before transformation, per merchant. Write the checks a
 
 Expected on the current data: no errors, and one warning for the unknown article `SKU-9999` in `m-1003`.
 
-Done when: the tests give that result for all three merchants, and a seeded defect in a temporary data root fails with the merchant, check and offending keys, and blocks only that merchant.
+Done when: the tests give that result for all three merchants on a copy of the data without the two rejected `m-1002` deliveries (on the delivered data `m-1002` stops at admission), and a seeded defect in a temporary data root fails with the merchant, check and offending keys, and blocks only that merchant.
 
 
 ### Transformation
@@ -197,7 +197,7 @@ Done when: the tests give that result for all three merchants, and a seeded defe
     - Write it before the views quality check can block the run; replace it atomically on each run, with sorted rows and no run timestamps
     - Log a warning with the merchant, the line count, the share of lines and the file path
 
-Done when: the three views build for all three merchants; `m-1002-O00061` (cancelled) contributes no revenue; `m-1003` `article_performance` shows `SKU-9999` with quantity 1, net revenue 10.00, net margin 5.00 and `is_known_article = false`; the exceptions file lists that one line; the resent order `m-1003-O00007` (`paid`, then `shipped`, net revenue 538.90) is counted once, so `m-1003` `daily_revenue` for 2026-10-01 shows 7 orders, net revenue 2216.63 and net margin 1280.43. Check these expected values in the phase's verification script on the full data, not in the pipeline's quality checks. If a result differs, report it; do not change the expected value to match
+Done when: the three views build for all three merchants on a copy of the data without the two rejected `m-1002` deliveries (on the delivered data `m-1002` stops at admission); `m-1002-O00061` (cancelled) contributes no revenue; `m-1003` `article_performance` shows `SKU-9999` with quantity 1, net revenue 10.00, net margin 5.00 and `is_known_article = false`; the exceptions file lists that one line; the resent order `m-1003-O00007` (`paid`, then `shipped`, net revenue 538.90) is counted once, so `m-1003` `daily_revenue` for 2026-10-01 shows 7 orders, net revenue 2216.63 and net margin 1280.43. Check these expected values in the phase's verification script on that copy, not in the pipeline's quality checks. If a result differs, report it; do not change the expected value to match
 
 
 ### Quality check: views
@@ -218,7 +218,7 @@ Runs after transformation and before release, per merchant, as dbt tests. Any `e
 | View keys | One row per `order_date` in `daily_revenue`, and per `sku` in `article_performance` and `stock_on_hand`; keys and measures are not null | error |
 | Merchant isolation | Views contain only rows built from the partition's merchant | error |
 
-Done when: every `error` test passes for all three merchants, the only view warning is for `SKU-9999` (lines against sale movements), and a deliberately altered view total fails the run.
+Done when: every `error` test passes for all three merchants on a copy of the data without the two rejected `m-1002` deliveries (on the delivered data `m-1002` stops at admission), the only view warning is for `SKU-9999` (lines against sale movements), and a deliberately altered view total fails the run.
 
 
 
@@ -237,13 +237,13 @@ Publish steps, per merchant, only after both quality checks pass:
 - [x] Stop two runs of a merchant racing on its folders, the version number or `LATEST`: limit queued runs to one per partition (`concurrency.runs.tag_concurrency_limits` on `dagster/partition`) in the `dagster.yaml` used through `DAGSTER_HOME`. Merchants release in parallel. Runs that bypass the queue are not covered. Keep temporary folder cleanup, version numbering and the `LATEST` swap inside the release asset
 - [x] On failure, leave `LATEST` untouched. At the start of the next run, remove that merchant's leftover `.tmp-*` folders
 
-Done when: a first run publishes version 1 for each merchant with `LATEST` pointing to version 1. A second run publishes nothing.
+Done when: on the delivered data, a first run publishes version 1 for `m-1001` and `m-1003` with `LATEST` pointing to version 1, and `m-1002` publishes nothing because of its rejected deliveries. A second run publishes nothing.
 
 
 ### Idempotency proof
 - [x] One entry-point script runs all the proofs below against a temporary data root under `data/work/proof/`, never the real output
 - [x] Run the pipeline twice over the same deliveries: identical `release_id` and view contents, and no new version
-- [x] Shuffle the order in which deliveries are discovered and processed, starting from an empty output folder: `release_id` and view contents are identical to an unshuffled run. Use a fixed list of random seeds. Compare view contents, not version numbers
+- [x] Shuffle the order in which the accepted deliveries are loaded, starting from an empty output folder: `release_id` and view contents are identical to an unshuffled run. Use a fixed list of random seeds. Compare view contents, not version numbers
 - [x] Excluding a duplicate delivery publishes nothing
 - [x] Run all merchants from an empty output folder and fail one by injecting an error into its release: it publishes nothing, and the other merchants publish
 - [x] Fail a release halfway through writing a new version: `LATEST` and the published files are byte-for-byte unchanged, and the half-written folder is not visible as a release
