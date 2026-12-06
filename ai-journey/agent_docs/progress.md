@@ -315,3 +315,7 @@ At the user's request, finding L4 of `ai-journey/reviews/20261206_0118-feat-pipe
 ## 2026-12-06: isolation check wording
 
 At the user's request, finding L2 of `ai-journey/reviews/20261206_0118-feat-pipeline-devil-review-3.md` was fixed: the README now says what the view check on the merchant ID covers and what it does not. No code changed.
+
+## 2026-12-06: unneeded tests removed
+
+At the user's request, these tests were removed. `tests/test_views.py`: `test_cancelled_order_is_not_counted`, and the loop over the view rows and merchant IDs in `test_the_three_views_build_and_pass_every_check`; the reconciliation and `only_this_merchant` dbt tests cover them on every run. `tests/test_admission.py`: the tests of the digest mismatch and wrong merchant reasons, of the admitted late, unknown-article and changed-price deliveries, of the staging folders and of the kept triage example. `tests/test_release.py`: `test_manifest_holds_no_local_paths`. `tests/test_run_pipeline.py` was removed as a whole.

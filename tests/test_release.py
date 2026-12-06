@@ -101,14 +101,6 @@ def test_rejected_deliveries_stop_the_run_after_admission(first_releases):
     assert not released_dir(data_root, BLOCKED_MERCHANT).exists()
 
 
-def test_manifest_holds_no_local_paths(first_releases):
-    """A duplicate does not block, is not listed as rejected, and the manifest holds no local paths"""
-    data_root, _ = first_releases
-    recorded = manifest(data_root, "v1")
-    assert recorded["rejected_deliveries"] == []  # its only rejection is a duplicate
-    assert str(data_root) not in json.dumps(recorded)
-
-
 def test_second_run_publishes_nothing(published):
     """A run over unchanged deliveries publishes no new version"""
     before = digest_files(released_dir(published))

@@ -26,7 +26,6 @@ from de_ecommerce_demo.project import DBT_PROJECT_DIR, DUCKDB_FILE, ensure_dbt_m
 from de_ecommerce_demo.utils import read_json
 from tests.helpers import copy_admissible_deliveries, digest_files, run_assets, run_every_merchant
 
-VIEW_NAMES = ("daily_revenue", "article_performance", "stock_on_hand")
 VIEW_TESTS = {
     node["name"]
     for node in read_json(ensure_dbt_manifest())["nodes"].values()
@@ -90,29 +89,6 @@ def test_the_three_views_build_and_pass_every_check(pipeline, merchant_id):
     assert result.success
     assert set(view_checks(result)) == VIEW_TESTS
     assert reached_release(result)
-    for view in VIEW_NAMES:
-        [(rows, merchants)] = query(pipeline, merchant_id, f"SELECT count(*), list(DISTINCT merchant_id) FROM {view}")
-        assert rows > 0
-        assert merchants == [merchant_id]
-
-
-def test_cancelled_order_is_not_counted(pipeline):
-    """A cancelled order adds nothing to the daily revenue"""
-    [(status, order_date)] = query(
-        pipeline,
-        "m-1002",
-        "SELECT DISTINCT status, order_date FROM resolved_order_lines WHERE order_id = 'm-1002-O00061'",
-    )
-    assert status == "cancelled"
-    # the day's revenue is exactly that of its open, paid and shipped orders, without this one
-    [(difference,)] = query(
-        pipeline,
-        "m-1002",
-        f"""SELECT (SELECT net_revenue FROM daily_revenue WHERE order_date = DATE '{order_date}')
-        - (SELECT sum(qty * unit_price_net) FROM resolved_order_lines
-           WHERE order_date = DATE '{order_date}' AND status IN ('open', 'paid', 'shipped') AND order_id <> 'm-1002-O00061')""",
-    )
-    assert difference == 0
 
 
 def test_unknown_article_is_kept_and_flagged(pipeline):

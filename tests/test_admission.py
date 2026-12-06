@@ -12,7 +12,7 @@ import pytest
 
 from de_ecommerce_demo.defs.admission import ALERT_PREFIX, DECISION_FILE, admission
 from de_ecommerce_demo.defs.resources import DataRoot
-from de_ecommerce_demo.project import PROJECT_ROOT, merchants_partitions
+from de_ecommerce_demo.project import merchants_partitions
 from tests.helpers import copy_deliveries
 
 DIGEST_MISMATCH = ("m-1002", "d-20261007T234200Z")
@@ -21,7 +21,6 @@ DUPLICATE = ("m-1001", "d-20261006T013100Z")
 LATE_BATCH = ("m-1003", "d-20261007T005300Z")
 UNKNOWN_ARTICLE = ("m-1003", "d-20261008T234200Z")
 CHANGED_PRICE = ("m-1002", "d-20261006T235300Z")
-TRIAGE_DIR = PROJECT_ROOT / "ai-journey" / "triage" / "m-1002-B007"
 
 
 @dataclass(frozen=True)
@@ -103,33 +102,10 @@ def test_only_the_redelivery_is_a_duplicate(outcome):
     assert duplicates == {DUPLICATE}
 
 
-def test_digest_mismatch_names_the_file(outcome):
-    """The rejection reason names the file whose digest differs"""
-    [reason] = outcome.decision(DIGEST_MISMATCH)["reasons"]
-    assert reason.startswith("orders.csv sha256 mismatch")
-
-
-def test_wrong_merchant_claim_is_the_reason(outcome):
-    """The rejection reason names the merchant the manifest claims"""
-    [reason] = outcome.decision(WRONG_MERCHANT)["reasons"]
-    assert "claims merchant m-1003" in reason
-
-
-@pytest.mark.parametrize("delivery", [LATE_BATCH, UNKNOWN_ARTICLE, CHANGED_PRICE])
-def test_admits_inconvenient_but_valid_delivery(outcome, delivery):
-    """Late, unknown-article and changed-price deliveries are admitted"""
-    assert delivery in outcome.admitted
-
-
 def test_orders_late_batch_by_sequence(outcome):
     """A late batch takes its place by sequence, not by upload time"""
     fourth_by_sequence = outcome.runs["m-1003"].admitted_ids[3]
     assert fourth_by_sequence == LATE_BATCH[1]
-
-
-def test_staging_holds_exactly_the_admitted_deliveries(outcome):
-    """Staging holds the admitted deliveries and no others"""
-    assert outcome.folders("staging") == outcome.admitted
 
 
 def test_alerts_once_per_non_duplicate_rejection(outcome):
@@ -143,11 +119,6 @@ def test_alerts_once_per_non_duplicate_rejection(outcome):
     ]
     assert len(alerts) == 2
     assert sorted(alerted) == [DIGEST_MISMATCH, WRONG_MERCHANT]
-
-
-def test_the_triage_example_is_kept():
-    """The rejected delivery used as the triage example is kept with its decision"""
-    assert (TRIAGE_DIR / "data" / DECISION_FILE).is_file()
 
 
 def test_reports_sequence_gaps(outcome):
