@@ -308,6 +308,10 @@ At the user's request, finding M4 of `ai-journey/reviews/20261206_0118-feat-pipe
 
 At the user's request, finding L3 of `ai-journey/reviews/20261206_0118-feat-pipeline-devil-review-3.md` was fixed. `docs/running.md` says that the all-merchants command is expected to exit 1 on the delivered data.
 
+## 2026-12-06: triage report scripts removed
+
+At the user's request, finding L4 of `ai-journey/reviews/20261206_0118-feat-pipeline-devil-review-3.md` was fixed. `build_report.py`, its input `report_template.md` and `combine_reports.py` were removed from `ai-journey/triage/work/`, as the triage report is already built.
+
 ## 2026-12-06: isolation check wording
 
 At the user's request, finding L2 of `ai-journey/reviews/20261206_0118-feat-pipeline-devil-review-3.md` was fixed: the README now says what the view check on the merchant ID covers and what it does not. No code changed.

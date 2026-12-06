@@ -185,6 +185,10 @@ delivery"), so changing it is your decision, not a bug fix.
 `d-20261010T024200Z` blocks m-1002 independently. It was not triaged here, and the change in point 2 should not
 clear it.
 
+### Review of the proposed fix
+
+2026-12-06, from the user: "For now I don't approve the fix - this needs discussion with the relevant teams to establish operation handbook around this"
+
 ## Not checked
 
 - Who altered the file, the sender's original, and sender or transfer logs. None are available here.
