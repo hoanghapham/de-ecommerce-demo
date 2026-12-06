@@ -17,6 +17,7 @@ import dagster as dg
 
 from de_ecommerce_demo.definitions import defs
 from de_ecommerce_demo.defs.admission import ALERT_PREFIX
+from de_ecommerce_demo.defs.release import read_latest_version
 from de_ecommerce_demo.project import DATA_ROOT, PROJECT_ROOT, ensure_dbt_manifest, merchants_partitions
 
 STEPS = ("admission", "load", "input_checks", "views", "release")
@@ -97,12 +98,19 @@ def run_merchant(merchant_id: str, data_root: Path) -> MerchantReport:
         return report_run(merchant_id, result, instance)
 
 
-def collect_report(merchant_id: str, run: Future) -> MerchantReport:
+def collect_report(merchant_id: str, run: Future, data_root: Path) -> MerchantReport:
     """The report of a merchant's run, also when the run raised or its process died"""
     try:
-        return run.result()
+        report = run.result()
     except Exception as error:  # whatever goes wrong with one merchant, the others are still reported
-        return MerchantReport(merchant_id, failures={"run": f"{type(error).__name__}: {error}"})
+        report = MerchantReport(merchant_id, failures={"run": f"{type(error).__name__}: {error}"})
+
+    # In a run that did not release, consumer keeps reading the old version
+    if not report.release:
+        latest = read_latest_version(data_root / "released" / merchant_id)
+        if latest:
+            report.release = f"unchanged {latest}"
+    return report
 
 
 def run_every_merchant(data_root: Path) -> list[MerchantReport]:
@@ -114,7 +122,7 @@ def run_every_merchant(data_root: Path) -> list[MerchantReport]:
 
     with ProcessPoolExecutor() as pool:
         runs = {m: pool.submit(run_merchant, m, data_root) for m in merchants_partitions.get_partition_keys()}
-        return [collect_report(merchant_id, run) for merchant_id, run in runs.items()]
+        return [collect_report(merchant_id, run, data_root) for merchant_id, run in runs.items()]
 
 
 def format_overview(reports: list[MerchantReport]) -> str:

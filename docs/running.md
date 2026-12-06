@@ -17,7 +17,9 @@ uv run dbt deps --project-dir dbt --profiles-dir dbt
 uv run python scripts/run_pipeline.py
 ```
 
-The merchants run in parallel, one process each, in about 15 seconds in total on a 10-core laptop. Their log lines are interleaved; each names its merchant. A failed merchant does not stop the others, and the command exits non-zero if any merchant failed.
+The merchants run in parallel, one process each, in about 15 seconds in total on a 10-core laptop.
+
+A failed merchant does not stop the others, and the command exits non-zero if any merchant failed. In the closing overview, `unchanged v<n>` in the version column means the run released nothing new ; `none` means the merchant has no release at all.
 
 
 ## Output

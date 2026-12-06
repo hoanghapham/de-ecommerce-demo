@@ -295,3 +295,7 @@ At the user's request, `AGENTS.md` was moved to `ai-journey/AGENTS.md` and the p
 At the user's request, the user name in the home folder paths of the collected `run_51f62cc8.err` was replaced with `<user>`. Commit `30690b2` still holds the original.
 
 At the user's request, the references in the AI journey documents were pointed at the new triage report, `ai-journey/triage/reports/main.md`, and the note about the earlier report was removed.
+
+## 2026-12-06: run overview shows the version still served
+
+At the user's request, finding M1 of `ai-journey/reviews/20261206_0118-feat-pipeline-devil-review-3.md` was fixed. When a run releases nothing, the overview of `scripts/run_pipeline.py` now shows `unchanged v<n>` from the merchant's `LATEST` instead of `none`.
