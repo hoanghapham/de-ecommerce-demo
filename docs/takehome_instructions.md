@@ -14,7 +14,7 @@ This task is a scaled-down version of that nightly path. Everything runs
 
 ## What we provide
 
-The [`data/`](./data) folder holds three merchants and ten nights of deliveries each,
+The [`data/`](../data) folder holds three merchants and ten nights of deliveries each,
 about 30 deliveries in total:
 
 - `merchants.json`: the three merchants.
@@ -95,7 +95,7 @@ see how you work agentically, not only that you used an assistant. Add to your
   pass, and what it was not allowed to do on its own. A short log or transcript of one
   such loop is ideal.
 - **One catch.** A concrete case where an agent was wrong or overconfident, how you
-  noticed, and what you changed in your setup so it would not happen again. 
+  noticed, and what you changed in your setup so it would not happen again.
 
 If you want to go further: give an agent one rejected delivery or one failing quality
 check and let it triage the cause and propose the fix, with its reasoning and your

@@ -1,0 +1,6 @@
+de_ecommerce_demo:
+  target: local
+  outputs:
+    local:
+      type: duckdb
+      path: "{{ var('duckdb_path', 'target/unset.duckdb') }}"

@@ -1,0 +1,97 @@
+version: 2
+
+# Keys, measures and merchant isolation of the three views
+models:
+  - name: resolved_order_lines
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          name: resolved_order_lines_one_row_per_line
+          arguments:
+            combination_of_columns: [merchant_id, order_id, line_no]
+    columns:
+      - name: is_known_article
+        description: False when the sku is missing from the articles snapshot of the line's own delivery
+      - name: line_revenue_net
+        description: qty * unit_price_net
+      - name: line_margin_net
+        description: qty * (unit_price_net - unit_cost_net)
+  - name: daily_revenue
+    columns:
+      - name: merchant_id
+        data_tests:
+          - not_null:
+              name: daily_revenue_merchant_id_not_null
+          - only_values:
+              name: daily_revenue_only_this_merchant
+              arguments:
+                values: ["{{ var('merchant_id') }}"]
+      - name: order_date
+        data_tests:
+          - unique:
+              name: daily_revenue_one_row_per_order_date
+          - not_null:
+              name: daily_revenue_order_date_not_null
+      - name: order_count
+        data_tests:
+          - not_null:
+              name: daily_revenue_order_count_not_null
+      - name: net_revenue
+        data_tests:
+          - not_null:
+              name: daily_revenue_net_revenue_not_null
+      - name: net_margin
+        data_tests:
+          - not_null:
+              name: daily_revenue_net_margin_not_null
+  - name: article_performance
+    columns:
+      - name: merchant_id
+        data_tests:
+          - not_null:
+              name: article_performance_merchant_id_not_null
+          - only_values:
+              name: article_performance_only_this_merchant
+              arguments:
+                values: ["{{ var('merchant_id') }}"]
+      - name: sku
+        data_tests:
+          - unique:
+              name: article_performance_one_row_per_sku
+          - not_null:
+              name: article_performance_sku_not_null
+      - name: is_known_article
+        data_tests:
+          - not_null:
+              name: article_performance_is_known_article_not_null
+      - name: quantity_sold
+        data_tests:
+          - not_null:
+              name: article_performance_quantity_sold_not_null
+      - name: net_revenue
+        data_tests:
+          - not_null:
+              name: article_performance_net_revenue_not_null
+      - name: net_margin
+        data_tests:
+          - not_null:
+              name: article_performance_net_margin_not_null
+  - name: stock_on_hand
+    columns:
+      - name: merchant_id
+        data_tests:
+          - not_null:
+              name: stock_on_hand_merchant_id_not_null
+          - only_values:
+              name: stock_on_hand_only_this_merchant
+              arguments:
+                values: ["{{ var('merchant_id') }}"]
+      - name: sku
+        data_tests:
+          - unique:
+              name: stock_on_hand_one_row_per_sku
+          - not_null:
+              name: stock_on_hand_sku_not_null
+      - name: qty_on_hand
+        data_tests:
+          - not_null:
+              name: stock_on_hand_qty_on_hand_not_null

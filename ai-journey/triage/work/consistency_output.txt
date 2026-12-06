@@ -1,0 +1,16 @@
+orders without lines: []
+lines without order: []
+sale movements without order: []
+new orders: 14 m-1002-O00087 .. m-1002-O00100 | resent earlier orders: ['m-1002-O00001', 'm-1002-O00069']
+new orders of B007 resent by a later accepted delivery: 0 of 14
+d-20261001T233900Z movements m-1002-M000001 .. m-1002-M000033
+d-20261002T235100Z movements m-1002-M000034 .. m-1002-M000068
+d-20261003T233300Z movements m-1002-M000069 .. m-1002-M000093
+d-20261004T234200Z movements m-1002-M000094 .. m-1002-M000131
+d-20261005T233700Z movements m-1002-M000132 .. m-1002-M000158
+d-20261006T235300Z movements m-1002-M000159 .. m-1002-M000188
+d-20261007T234200Z movements m-1002-M000189 .. m-1002-M000215
+d-20261008T235100Z movements m-1002-M000216 .. m-1002-M000250
+d-20261009T234200Z movements m-1002-M000251 .. m-1002-M000281
+d-20261010T024200Z movements m-1002-M000251 .. m-1002-M000281
+d-20261010T233000Z movements m-1002-M000282 .. m-1002-M000316

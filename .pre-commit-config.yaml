@@ -1,0 +1,24 @@
+# Hooks that rewrite files must never touch the source deliveries or their triage copies,
+# whose digests have to stay as received. Skill files are vendored.
+exclude: ^(data/|ai-journey/triage/|ai-journey/setup/\.claude/skills/)
+
+repos:
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v5.0.0
+    hooks:
+      - id: check-json
+      - id: check-merge-conflict
+      - id: check-yaml
+        args:
+          - --allow-multiple-documents
+      - id: detect-private-key
+      - id: check-added-large-files
+        args: ["--maxkb=5000"]
+      - id: check-case-conflict
+        description: Check for files with names that would conflict on case-insensitive filesystems like MacOS/Windows.
+      - id: trailing-whitespace
+  - repo: https://github.com/astral-sh/ruff-pre-commit
+    rev: v0.12.4
+    hooks:
+      - id: ruff-format
+      - id: ruff-check

@@ -1,0 +1,10 @@
+$ diff <(cat -v <source>/orders.csv) <(cat -v <matching copy>/orders.csv)
+1,2c1,2
+< order_id,order_date,status,customer_ref,updated_at^M
+< m-1002-O00087,2026-10-07,PAID,C744,2026-10-07T15:21:00+00:00
+---
+> order_id,order_date,status,customer_ref,updated_at
+> m-1002-O00087,2026-10-07,paid,C744,2026-10-07T15:21:00+00:00
+$ wc -c <source>/orders.csv <matching copy>/orders.csv
+    1034
+    1033

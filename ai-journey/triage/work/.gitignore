@@ -1,0 +1,8 @@
+# Scratch copies, rebuilt by rebuild.py
+case_copy/
+delivery_copy/
+rejected_copy/
+repaired/
+scenarios/
+# Copies of local Dagster run history; they hold local paths
+logs/

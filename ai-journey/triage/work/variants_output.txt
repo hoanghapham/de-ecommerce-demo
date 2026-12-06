@@ -1,0 +1,9 @@
+manifest ae2279fed6d4cdffe1c9386364142a2cff4c29d26b152ad8c5a7daf0717780bb
+no match e8caf7409598f8f439d28cf77d22eb45cdc3ee15e4549aaa3c397f697a3f6628 bytes=1034 unchanged
+no match 53d525e969ac8bfea1739789515878d2b84254651412cd5977f09ac8a6b5f48d bytes=1034 H1 only: PAID -> paid
+no match ee5f97a881ba384dcdeb8b4bebd0816dfb8c23dc10e751a568123cc4a7da341f bytes=1033 H2 only: header CRLF -> LF
+MATCH    ae2279fed6d4cdffe1c9386364142a2cff4c29d26b152ad8c5a7daf0717780bb bytes=1033 H1 + H2
+no match e3478dbd3edfb8c338599daefca0bf61269d175a6983aa65d88bf12d5ad423ba bytes=1050 all lines CRLF
+no match 772456735e60472192b7c52cd458f75b6cfd45e26b5ef507f49aaa711c2042b2 bytes=1050 all lines CRLF + H1
+no match 8871660a24157133126f87189071650f96e98d9443eabd028b180933dd16dc97 bytes=1033 no final newline
+no match 617c8c003c51290e33b89a21bc01364eb96f073e794771cf989945c04cf18f13 bytes=1032 H1 + H2, no final newline

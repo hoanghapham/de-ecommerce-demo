@@ -1,1 +1,0 @@
--- aggregate stock movement's by summarizing quantity delta
